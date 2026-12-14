@@ -134,37 +134,55 @@ $("go").onclick=async()=>{
     log("Buscando conversas no Evolution…");
     const chats=await evo(base,key,inst,"/chat/findChats",{});
     const corte=Date.now()/1000-dias*86400;
-    const alvo=[]; const vistos=new Set();
+    const alvo=[]; const vistos=new Set(); const tipos={};
     for(const c of chats){
-      const tel=telefoneDe(c); if(!tel||vistos.has(tel)) continue;
-      vistos.add(tel); alvo.push({tel,jid:c.remoteJid||c.id,nome:c.pushName||c.name||null,t:chatTs(c)});
+      const j=c.remoteJid||c.id||"";
+      const suf=j.includes("@")?j.split("@")[1]:"(sem jid)";
+      tipos[suf]=(tipos[suf]||0)+1;
+      if(suf==="g.us"||j.startsWith("status@")||suf==="broadcast"||suf==="newsletter"||!j) continue;
+      if(vistos.has(j)) continue; vistos.add(j);
+      alvo.push({jid:j,lid:suf==="lid",tel:telefoneDe(c),alt:c.remoteJidAlt||"",nome:c.pushName||c.name||null,t:chatTs(c)});
     }
-    log(chats.length+" conversas no total; "+alvo.length+" são contatos individuais. Lendo as mensagens de cada uma…");
+    log("Tipos de conversa: "+Object.entries(tipos).map(([k,v])=>k+"="+v).join(", "));
+    log(alvo.length+" candidatas. Lendo as mensagens de cada uma…");
     if(!alvo.length){log("Nada para importar.");b.disabled=false;return}
 
     // mensagens de cada conversa (4 em paralelo); o filtro de data usa a mensagem mais recente
-    const msgsPor=new Map(); let feitos=0;
+    const porJid=new Map(); let feitos=0, erros=0, semNumero=0;
     const fila=alvo.slice();
     async function worker(){
       while(fila.length){
         const a=fila.shift();
-        try{ msgsPor.set(a.tel,await buscaMsgs(base,key,inst,a.jid,Math.max(qtd,1))) }
-        catch(e){ msgsPor.set(a.tel,[]); if(erros++<5) log("  aviso: "+a.tel+" – "+e.message) }
+        try{ porJid.set(a.jid,await buscaMsgs(base,key,inst,a.jid,Math.max(qtd,1))) }
+        catch(e){ porJid.set(a.jid,[]); if(erros++<5) log("  aviso: "+a.jid.split("@")[0]+" – "+e.message) }
         feitos++; prog(feitos/alvo.length*0.7);
         if(feitos%100===0) log("  "+feitos+" de "+alvo.length+" conversas lidas…");
       }
     }
-    let erros=0;
     await Promise.all([worker(),worker(),worker(),worker()]);
 
+    // descobre o telefone (conversas @lid trazem o número em remoteJidAlt) e agrupa por telefone
+    const msgsPor=new Map(); const porTel=new Map();
     for(const a of alvo){
-      const ms=msgsPor.get(a.tel)||[];
+      const ms=porJid.get(a.jid)||[];
+      if(!a.tel){
+        for(const m of ms){
+          const k=m.key||{};
+          const cand=[k.remoteJidAlt,k.participantAlt,m.remoteJidAlt].find(x=>x&&String(x).endsWith("@s.whatsapp.net"));
+          if(cand){ const d=digits(String(cand).split("@")[0]); if(d.length>=10){a.tel=d;break} }
+        }
+      }
+      if(!a.tel){ if(ms.length) semNumero++; continue }
       a.ult=ms.length?Math.max(...ms.map(ts)):0;
+      const ant=porTel.get(a.tel);
+      if(ant){ ant.ult=Math.max(ant.ult,a.ult); if(!ant.nome&&a.nome) ant.nome=a.nome; msgsPor.set(a.tel,(msgsPor.get(a.tel)||[]).concat(ms)); }
+      else{ porTel.set(a.tel,a); msgsPor.set(a.tel,ms); }
     }
-    const recentes=alvo.filter(a=>a.ult>=corte);
-    alvo.length=0; recentes.forEach(a=>alvo.push(a));
+    if(semNumero) log(semNumero+" conversas ficaram de fora por não ter número de telefone nas mensagens.");
+    alvo.length=0;
+    for(const a of porTel.values()) if(a.ult>=corte) alvo.push(a);
     if(!qtd) alvo.forEach(a=>msgsPor.set(a.tel,[]));
-    log(alvo.length+" conversas com mensagens nos últimos "+dias+" dias.");
+    log(alvo.length+" contatos com mensagens nos últimos "+dias+" dias.");
     if(!alvo.length){log("Nada para importar.");b.disabled=false;return}
 
     const ex=await sb("leads?select=id,telefone&limit=10000",{headers:sbh()});
