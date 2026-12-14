@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Importar histórico – CRM Locagora</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:#f1f5f9;color:#0f172a}
+header{background:#1e3a8a;color:#fff;padding:16px 20px;font-weight:700;font-size:18px}
+main{max-width:640px;margin:20px auto;padding:0 16px}
+.card{background:#fff;border-radius:12px;padding:18px;box-shadow:0 1px 3px #0001;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:16px}
+label{display:block;font-size:13px;margin:10px 0 4px;color:#475569}
+input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+button{margin-top:14px;padding:11px 18px;border:0;border-radius:8px;background:#1e3a8a;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.bar{height:12px;background:#e2e8f0;border-radius:6px;overflow:hidden;margin-top:12px}
+.bar>div{height:100%;width:0;background:#16a34a;transition:width .2s}
+#log{font-size:13px;white-space:pre-wrap;color:#334155;margin-top:10px;max-height:260px;overflow:auto}
+.hint{font-size:12px;color:#64748b;margin-top:6px}
+a{color:#1e3a8a}
+</style>
+</head>
+<body>
+<header>Importar histórico do WhatsApp</header>
+<main>
+<div class="card">
+  <h2>1. Entrar no CRM</h2>
+  <label>E-mail do CRM</label><input id="email" type="email" autocomplete="username">
+  <label>Senha do CRM</label><input id="senha" type="password" autocomplete="current-password">
+</div>
+<div class="card">
+  <h2>2. Dados do Evolution</h2>
+  <label>Chave do Evolution (AUTHENTICATION_API_KEY)</label>
+  <input id="evokey" type="password" autocomplete="off">
+  <div class="hint">Fica só nesta tela, não é gravada em lugar nenhum. Está no Render › evolution-locagora › Environment.</div>
+  <label>Endereço do Evolution</label><input id="evourl" value="https://evolution-locagora.onrender.com">
+  <label>Instância</label><input id="inst" value="locagora">
+</div>
+<div class="card">
+  <h2>3. O que importar</h2>
+  <label>Conversas dos últimos (dias)</label><input id="dias" type="number" value="60" min="1">
+  <label>Mensagens por conversa (as mais recentes)</label><input id="qtd" type="number" value="50" min="0" max="500">
+  <button id="go">Importar agora</button>
+  <div class="bar"><div id="bar"></div></div>
+  <div id="log"></div>
+</div>
+<p class="hint"><a href="./">← Voltar ao CRM</a></p>
+</main>
+<script>
+const SB="https://qimlornorftecsjxwynd.supabase.co";
+const KEY="sb_publishable_xV8ycgStd6acocCrez0Dng_Fylj5iUN";
+const $=id=>document.getElementById(id);
+const log=t=>{const l=$("log");l.textContent+=t+"\n";l.scrollTop=l.scrollHeight};
+const prog=p=>{$("bar").style.width=Math.round(p*100)+"%"};
+
+let TOKEN="";
+async function login(email,senha){
+  const r=await fetch(SB+"/auth/v1/token?grant_type=password",{method:"POST",
+    headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({email,password:senha})});
+  const j=await r.json();
+  if(!r.ok||!j.access_token) throw new Error("Login do CRM falhou: "+(j.error_description||j.msg||r.status));
+  TOKEN=j.access_token;
+}
+function sbh(extra){return Object.assign({apikey:KEY,Authorization:"Bearer "+TOKEN,"Content-Type":"application/json"},extra||{})}
+async function sb(path,opts){
+  const r=await fetch(SB+"/rest/v1/"+path,opts);
+  const t=await r.text();
+  if(!r.ok) throw new Error("Supabase "+r.status+": "+t.slice(0,200));
+  return t?JSON.parse(t):null;
+}
+async function evo(base,key,inst,path,body){
+  const r=await fetch(base.replace(/\/$/,"")+path+"/"+inst,{method:"POST",
+    headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+  if(!r.ok) throw new Error("Evolution "+r.status+" em "+path);
+  return r.json();
+}
+function digits(s){return String(s||"").replace(/\D/g,"")}
+function telefoneDe(chat){
+  const j=chat.remoteJid||chat.id||"";
+  if(j.endsWith("@g.us")||j.startsWith("status@")||j.includes("broadcast")) return null;
+  const alt=chat.remoteJidAlt||"";
+  if(j.endsWith("@lid")){ if(alt.endsWith("@s.whatsapp.net")) return digits(alt.split("@")[0]); return null; }
+  if(!j.endsWith("@s.whatsapp.net")) return null;
+  const d=digits(j.split("@")[0]);
+  return d.length>=10?d:null;
+}
+function textoDe(m){
+  const x=m.message||{};
+  if(x.conversation) return x.conversation;
+  if(x.extendedTextMessage&&x.extendedTextMessage.text) return x.extendedTextMessage.text;
+  if(x.imageMessage) return x.imageMessage.caption||"[imagem]";
+  if(x.videoMessage) return x.videoMessage.caption||"[vídeo]";
+  if(x.documentMessage) return x.documentMessage.caption||"[documento]";
+  if(x.audioMessage) return "[áudio]";
+  if(x.stickerMessage) return "[figurinha]";
+  if(x.reactionMessage) return null;
+  if(x.protocolMessage||x.senderKeyDistributionMessage) return null;
+  return "[mensagem]";
+}
+const ts=m=>Number(typeof m.messageTimestamp==="object"&&m.messageTimestamp?m.messageTimestamp.low:m.messageTimestamp)||0;
+const chatTs=c=>{
+  const t=c.updatedAt||(c.lastMessage&&c.lastMessage.messageTimestamp);
+  if(typeof t==="number") return t>1e12?t/1000:t;
+  const d=Date.parse(t||""); return isNaN(d)?0:d/1000;
+};
+async function buscaMsgs(base,key,inst,jid,qtd){
+  const body=(page)=>({where:{key:{remoteJid:jid}},page,offset:qtd});
+  let r=await evo(base,key,inst,"/chat/findMessages",body(1));
+  let m=r.messages||r;
+  let recs=m.records||(Array.isArray(m)?m:[]);
+  // se vier em ordem crescente e houver mais páginas, pega a última página
+  if(recs.length>1&&ts(recs[0])<ts(recs[recs.length-1])&&m.pages>1){
+    r=await evo(base,key,inst,"/chat/findMessages",body(m.pages));
+    m=r.messages||r; recs=m.records||[];
+  }
+  recs=recs.slice().sort((a,b)=>ts(b)-ts(a)).slice(0,qtd);
+  return recs;
+}
+async function lote(path,rows,prefer,n){
+  for(let i=0;i<rows.length;i+=n){
+    await sb(path,{method:"POST",headers:sbh({Prefer:prefer}),body:JSON.stringify(rows.slice(i,i+n))});
+  }
+}
+
+$("go").onclick=async()=>{
+  const b=$("go"); b.disabled=true; $("log").textContent=""; prog(0);
+  try{
+    const base=$("evourl").value.trim(), key=$("evokey").value.trim(), inst=$("inst").value.trim();
+    const dias=Number($("dias").value)||60, qtd=Math.max(0,Math.min(500,Number($("qtd").value)||0));
+    if(!key) throw new Error("Cole a chave do Evolution.");
+    log("Entrando no CRM…"); await login($("email").value.trim(),$("senha").value);
+    log("Buscando conversas no Evolution…");
+    const chats=await evo(base,key,inst,"/chat/findChats",{});
+    const corte=Date.now()/1000-dias*86400;
+    const alvo=[]; const vistos=new Set();
+    for(const c of chats){
+      const tel=telefoneDe(c); if(!tel||vistos.has(tel)) continue;
+      const t=chatTs(c); if(t&&t<corte) continue;
+      vistos.add(tel); alvo.push({tel,jid:c.remoteJid||c.id,nome:c.pushName||c.name||null,t});
+    }
+    log(chats.length+" conversas no total; "+alvo.length+" nos últimos "+dias+" dias.");
+    if(!alvo.length){log("Nada para importar.");b.disabled=false;return}
+
+    const ex=await sb("leads?select=id,telefone&limit=10000",{headers:sbh()});
+    const mapa=new Map(ex.map(l=>[l.telefone,l.id]));
+    const novos=alvo.filter(a=>!mapa.has(a.tel));
+    log(novos.length+" contatos novos; "+(alvo.length-novos.length)+" já existiam (só ganham mensagens).");
+
+    // mensagens de cada conversa (4 em paralelo)
+    const msgsPor=new Map(); let feitos=0;
+    const fila=alvo.slice();
+    async function worker(){
+      while(fila.length){
+        const a=fila.shift();
+        try{ msgsPor.set(a.tel,qtd?await buscaMsgs(base,key,inst,a.jid,qtd):[]) }
+        catch(e){ msgsPor.set(a.tel,[]); log("  aviso: "+a.tel+" – "+e.message) }
+        feitos++; prog(feitos/alvo.length*0.7);
+      }
+    }
+    await Promise.all([worker(),worker(),worker(),worker()]);
+
+    // cria leads novos
+    const linhas=novos.map(a=>{
+      const ms=msgsPor.get(a.tel)||[];
+      const ult=ms.length?Math.max(...ms.map(ts)):a.t;
+      const rec=ms.find(m=>m.key&&!m.key.fromMe&&m.pushName);
+      return {telefone:a.tel,nome:(rec&&rec.pushName)||a.nome||null,origem:"WhatsApp",etapa:"novo",
+        ultima_mensagem_em:ult?new Date(ult*1000).toISOString():null};
+    });
+    if(linhas.length){
+      for(let i=0;i<linhas.length;i+=200){
+        const r=await sb("leads?on_conflict=telefone&select=id,telefone",{method:"POST",
+          headers:sbh({Prefer:"resolution=ignore-duplicates,return=representation"}),body:JSON.stringify(linhas.slice(i,i+200))});
+        for(const l of r) mapa.set(l.telefone,l.id);
+      }
+    }
+    log("Leads criados. Gravando mensagens…"); prog(0.85);
+
+    const msgs=[];
+    for(const a of alvo){
+      const id=mapa.get(a.tel); if(!id) continue;
+      for(const m of msgsPor.get(a.tel)||[]){
+        const t=textoDe(m); const wid=m.key&&m.key.id; if(t==null||!wid) continue;
+        msgs.push({lead_id:id,direcao:m.key.fromMe?"saida":"entrada",texto:t,wa_message_id:wid,
+          enviada_em:new Date((ts(m)||a.t||Date.now()/1000)*1000).toISOString()});
+      }
+    }
+    await lote("mensagens?on_conflict=wa_message_id",msgs,"resolution=ignore-duplicates,return=minimal",200);
+    prog(1);
+    log("Pronto! "+novos.length+" leads novos e até "+msgs.length+" mensagens importadas.");
+    log("Volte ao CRM e atualize a página.");
+  }catch(e){ log("ERRO: "+e.message) }
+  b.disabled=false;
+};
+</script>
+</body>
+</html>
