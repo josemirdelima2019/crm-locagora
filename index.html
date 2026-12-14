@@ -206,17 +206,53 @@ function abrir(id){
    '<label>Próximo contato (lembrete)</label><input id="f_prox" type="datetime-local" value="'+paraInput(l.proximo_contato)+'">'+
    '<label>Motivo da perda (se perdido)</label><input id="f_perda" value="'+esc(l.motivo_perda)+'">'+
    '<label>Observações</label><textarea id="f_obs" rows="3">'+esc(l.observacoes)+'</textarea>'+
-   '<div class="row"><button class="btn ok" id="b_salvar">Salvar</button><button class="btn sec" id="b_fechar">Fechar</button>'+(id?'<button class="btn rd" id="b_del" style="margin-left:auto">Excluir</button>':'')+'</div><div class="err" id="m_err"></div>';
+   '<div class="row"><button class="btn ok" id="b_salvar">Salvar</button><button class="btn sec" id="b_fechar">Fechar</button>'+(id?'<button class="btn sec" id="b_ficha">Gerar ficha de retirada</button><button class="btn rd" id="b_del" style="margin-left:auto">Excluir</button>':'')+'</div><div class="err" id="m_err"></div><div id="ficha"></div>';
   if(id){
     h+='<hr style="border:0;border-top:1px solid var(--bd);margin:14px 0"><h3 style="margin:0 0 6px">Conversa</h3><div class="msgs" id="msgs">Carregando…</div>'+
      '<label>Mensagem pronta</label><select id="f_rap"><option value="">Escolher…</option>'+S.rapidas.map(function(r,i){return '<option value="'+i+'">'+esc(r.titulo)+'</option>'}).join("")+'</select>'+
      '<label>Texto da mensagem</label><textarea id="f_txt" rows="3" placeholder="Escreva ou escolha uma mensagem pronta"></textarea>'+
      '<div class="row"><a class="btn ok" id="b_wa" target="_blank" rel="noopener" style="text-decoration:none">Abrir no WhatsApp</a><button class="btn sec" id="b_regr">Registrar mensagem recebida</button></div>'+
-     '<div class="hint" style="margin-top:6px">Ao abrir o WhatsApp, a mensagem enviada fica registrada no histórico. Depois que o número da loja for conectado ao Enlazá, as conversas passam a entrar sozinhas.</div>';
+     '<div class="hint" style="margin-top:6px">Ao abrir o WhatsApp, a mensagem enviada fica registrada no histórico. As mensagens que os clientes mandam para o WhatsApp da loja entram sozinhas.</div>';
   }
   $("sheet").innerHTML=h;$("modal").classList.add("on");
   $("b_fechar").onclick=fechar;$("b_salvar").onclick=salvar;
-  if(id){$("b_del").onclick=excluir;$("f_rap").onchange=pronta;$("b_wa").onclick=enviarWA;$("b_regr").onclick=regRecebida;carregaMsgs()}
+  if(id){$("b_ficha").onclick=fichaRetirada;$("b_del").onclick=excluir;$("f_rap").onchange=pronta;$("b_wa").onclick=enviarWA;$("b_regr").onclick=regRecebida;carregaMsgs()}
+}
+
+/* ---------- ficha de retirada (para colar no grupo do FRONT / ADM) ---------- */
+function fichaRetirada(){
+  var sn=function(v){return v==="true"?"Sim":v==="false"?"Não":"—"};
+  var v=function(id){return ($(id).value||"").trim()||"—"};
+  var tel=soDig($("f_tel").value),cpf=soDig($("f_cpf").value);
+  var cpfF=cpf.length===11?cpf.slice(0,3)+"."+cpf.slice(3,6)+"."+cpf.slice(6,9)+"-"+cpf.slice(9):(cpf||"—");
+  var txt=["*FICHA DE RETIRADA*","",
+    "Consultor: "+v("f_vend"),
+    "Cliente: "+v("f_nome"),
+    "Telefone: "+(tel?fmtTel(normTel(tel)):"—"),
+    "CPF: "+cpfF,
+    "CNH categoria A: "+sn($("f_cnh").value),
+    "Trabalha com aplicativo: "+sn($("f_app").value),
+    "",
+    "Moto: "+v("f_moto"),
+    "Placa: ________",
+    "Plano: "+v("f_plano"),
+    "Valor aprovado: R$ ________",
+    "Entrada (caução): R$ ________",
+    "Data da retirada: ____/____/______",
+    "",
+    "Obs.: "+v("f_obs")].join("\n");
+  $("ficha").innerHTML='<hr style="border:0;border-top:1px solid var(--bd);margin:14px 0"><h3 style="margin:0 0 6px">Ficha de retirada</h3>'+
+    '<div class="hint">Preencha o que falta (placa, valor, entrada, data) e copie para colar no grupo.</div>'+
+    '<textarea id="f_ficha" rows="15" style="font-family:inherit"></textarea>'+
+    '<div class="row"><button class="btn ok" id="b_copia">Copiar ficha</button><button class="btn sec" id="b_fecha_ficha">Fechar ficha</button></div>';
+  $("f_ficha").value=txt;
+  $("b_fecha_ficha").onclick=function(){$("ficha").innerHTML=""};
+  $("b_copia").onclick=function(){
+    var ta=$("f_ficha"),ok=function(){toast("Ficha copiada")};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ta.value).then(ok).catch(function(){ta.select();document.execCommand("copy");ok()})}
+    else{ta.select();document.execCommand("copy");ok()}
+  };
+  $("ficha").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function fechar(){$("modal").classList.remove("on");S.aberto=null}
 function tri(v){return v===""?null:v==="true"}
