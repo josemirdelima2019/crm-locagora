@@ -137,10 +137,34 @@ $("go").onclick=async()=>{
     const alvo=[]; const vistos=new Set();
     for(const c of chats){
       const tel=telefoneDe(c); if(!tel||vistos.has(tel)) continue;
-      const t=chatTs(c); if(t&&t<corte) continue;
-      vistos.add(tel); alvo.push({tel,jid:c.remoteJid||c.id,nome:c.pushName||c.name||null,t});
+      vistos.add(tel); alvo.push({tel,jid:c.remoteJid||c.id,nome:c.pushName||c.name||null,t:chatTs(c)});
     }
-    log(chats.length+" conversas no total; "+alvo.length+" nos últimos "+dias+" dias.");
+    log(chats.length+" conversas no total; "+alvo.length+" são contatos individuais. Lendo as mensagens de cada uma…");
+    if(!alvo.length){log("Nada para importar.");b.disabled=false;return}
+
+    // mensagens de cada conversa (4 em paralelo); o filtro de data usa a mensagem mais recente
+    const msgsPor=new Map(); let feitos=0;
+    const fila=alvo.slice();
+    async function worker(){
+      while(fila.length){
+        const a=fila.shift();
+        try{ msgsPor.set(a.tel,await buscaMsgs(base,key,inst,a.jid,Math.max(qtd,1))) }
+        catch(e){ msgsPor.set(a.tel,[]); if(erros++<5) log("  aviso: "+a.tel+" – "+e.message) }
+        feitos++; prog(feitos/alvo.length*0.7);
+        if(feitos%100===0) log("  "+feitos+" de "+alvo.length+" conversas lidas…");
+      }
+    }
+    let erros=0;
+    await Promise.all([worker(),worker(),worker(),worker()]);
+
+    for(const a of alvo){
+      const ms=msgsPor.get(a.tel)||[];
+      a.ult=ms.length?Math.max(...ms.map(ts)):0;
+    }
+    const recentes=alvo.filter(a=>a.ult>=corte);
+    alvo.length=0; recentes.forEach(a=>alvo.push(a));
+    if(!qtd) alvo.forEach(a=>msgsPor.set(a.tel,[]));
+    log(alvo.length+" conversas com mensagens nos últimos "+dias+" dias.");
     if(!alvo.length){log("Nada para importar.");b.disabled=false;return}
 
     const ex=await sb("leads?select=id,telefone&limit=10000",{headers:sbh()});
@@ -148,23 +172,10 @@ $("go").onclick=async()=>{
     const novos=alvo.filter(a=>!mapa.has(a.tel));
     log(novos.length+" contatos novos; "+(alvo.length-novos.length)+" já existiam (só ganham mensagens).");
 
-    // mensagens de cada conversa (4 em paralelo)
-    const msgsPor=new Map(); let feitos=0;
-    const fila=alvo.slice();
-    async function worker(){
-      while(fila.length){
-        const a=fila.shift();
-        try{ msgsPor.set(a.tel,qtd?await buscaMsgs(base,key,inst,a.jid,qtd):[]) }
-        catch(e){ msgsPor.set(a.tel,[]); log("  aviso: "+a.tel+" – "+e.message) }
-        feitos++; prog(feitos/alvo.length*0.7);
-      }
-    }
-    await Promise.all([worker(),worker(),worker(),worker()]);
-
     // cria leads novos
     const linhas=novos.map(a=>{
       const ms=msgsPor.get(a.tel)||[];
-      const ult=ms.length?Math.max(...ms.map(ts)):a.t;
+      const ult=a.ult;
       const rec=ms.find(m=>m.key&&!m.key.fromMe&&m.pushName);
       return {telefone:a.tel,nome:(rec&&rec.pushName)||a.nome||null,origem:"WhatsApp",etapa:"novo",
         ultima_mensagem_em:ult?new Date(ult*1000).toISOString():null};
