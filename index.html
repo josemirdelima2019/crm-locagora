@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRM Locagora</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--az:#1d4ed8;--az2:#1e3a8a;--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mu:#64748b;--bd:#e2e8f0;--ok:#16a34a;--rd:#dc2626;--am:#d97706}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);font-size:15px}
+button,input,select,textarea{font:inherit}
+.btn{border:0;border-radius:10px;padding:9px 14px;background:var(--az);color:#fff;font-weight:600;cursor:pointer}
+.btn.sec{background:#fff;color:var(--az);border:1px solid var(--az)}
+.btn.rd{background:var(--rd)}.btn.ok{background:var(--ok)}
+.btn:disabled{opacity:.5}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:10px;background:#fff}
+label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px;font-weight:600}
+#login{max-width:360px;margin:12vh auto;background:#fff;padding:28px;border-radius:16px;box-shadow:0 4px 24px #0001}
+#login h1{margin:0 0 4px;color:var(--az2)}
+.err{color:var(--rd);font-size:13px;margin-top:8px;min-height:16px}
+header{background:var(--az2);color:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0;flex:1}
+header .btn{background:#ffffff22;padding:7px 11px}
+.bar{display:flex;gap:8px;padding:10px 14px;flex-wrap:wrap}
+.bar input{flex:1;min-width:150px}
+.stats{display:flex;gap:8px;padding:0 14px 6px;overflow-x:auto}
+.stat{background:#fff;border-radius:12px;padding:8px 14px;min-width:96px;border:1px solid var(--bd)}
+.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:var(--mu)}
+.stat.al b{color:var(--rd)}
+.board{display:flex;gap:10px;padding:8px 14px 40px;overflow-x:auto;align-items:flex-start}
+.col{background:#e8edf4;border-radius:14px;min-width:250px;width:250px;padding:8px}
+.col.over{outline:2px dashed var(--az)}
+.col h3{margin:4px 6px 8px;font-size:13px;display:flex;justify-content:space-between}
+.col h3 i{font-style:normal;background:#fff;border-radius:99px;padding:0 8px}
+.card{background:var(--card);border-radius:12px;padding:10px;margin-bottom:8px;box-shadow:0 1px 3px #0002;cursor:pointer}
+.card b{display:block}.card small{color:var(--mu);display:block;margin-top:2px}
+.tag{display:inline-block;font-size:11px;border-radius:99px;padding:1px 8px;margin-top:6px;margin-right:4px;background:#e0e7ff;color:var(--az2)}
+.tag.rd{background:#fee2e2;color:var(--rd)}.tag.am{background:#fef3c7;color:var(--am)}
+.mv{float:right;border:0;background:#e0e7ff;color:var(--az2);border-radius:8px;padding:2px 8px;cursor:pointer}
+#modal{position:fixed;inset:0;background:#0008;display:none;align-items:flex-start;justify-content:center;overflow:auto;z-index:10;padding:14px}
+#modal.on{display:flex}
+.sheet{background:#fff;border-radius:16px;width:100%;max-width:560px;padding:18px;margin:auto}
+.sheet h2{margin:0 0 6px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.msgs{max-height:200px;overflow:auto;background:#f8fafc;border:1px solid var(--bd);border-radius:10px;padding:8px}
+.m{max-width:85%;padding:6px 10px;border-radius:10px;margin:4px 0;font-size:14px;white-space:pre-wrap}
+.m.e{background:#e2e8f0}.m.s{background:#dbeafe;margin-left:auto}
+.m small{display:block;color:var(--mu);font-size:10px}
+.hint{font-size:12px;color:var(--mu)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:9px 16px;border-radius:99px;display:none;z-index:20}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h1>CRM Locagora</h1>
+  <div class="hint">Locagora João Pessoa · acesso da equipe</div>
+  <label>E-mail</label><input id="em" type="email" autocomplete="username">
+  <label>Senha</label><input id="pw" type="password" autocomplete="current-password">
+  <div class="row"><button class="btn" id="go" style="width:100%">Entrar</button></div>
+  <div class="err" id="lerr"></div>
+</div>
+
+<div id="app" class="hide">
+  <header>
+    <h1>CRM Locagora</h1>
+    <button class="btn" id="novo">+ Novo lead</button>
+    <button class="btn" id="rec" title="Atualizar">↻</button>
+    <button class="btn" id="sair">Sair</button>
+  </header>
+  <div class="stats" id="stats"></div>
+  <div class="bar">
+    <input id="busca" placeholder="Buscar por nome, telefone ou moto">
+    <select id="fret" style="max-width:190px"><option value="">Todos os leads</option><option value="ret">Retornos pendentes</option></select>
+  </div>
+  <div class="board" id="board"></div>
+</div>
+
+<div id="modal"><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+
+<script>
+var SB = "https://qimlornorftecsjxwynd.supabase.co";
+var KEY = "sb_publishable_xV8ycgStd6acocCrez0Dng_Fylj5iUN";
+var ETAPAS = [["novo","Novo lead"],["pre_analise","Pré-análise"],["documentos","Documentos"],["aprovado","Aprovado"],["entregue","Entregue"],["perdido","Perdido"]];
+var ORIGENS = ["WhatsApp","Instagram","Catálogo","Indicação","Loja","Outro"];
+var S = {leads:[], rapidas:[], sess:null, aberto:null};
+
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function toast(t){var e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display="none"},2600)}
+function nomeEtapa(k){for(var i=0;i<ETAPAS.length;i++)if(ETAPAS[i][0]===k)return ETAPAS[i][1];return k}
+function soDig(t){return String(t||"").replace(/\D/g,"")}
+function normTel(t){var d=soDig(t);if(d.length===10||d.length===11)d="55"+d;return d}
+function fmtTel(t){var d=soDig(t);if(d.indexOf("55")===0&&d.length>=12)d=d.slice(2);if(d.length===11)return "("+d.slice(0,2)+") "+d.slice(2,7)+"-"+d.slice(7);if(d.length===10)return "("+d.slice(0,2)+") "+d.slice(2,6)+"-"+d.slice(6);return t}
+function quando(iso){if(!iso)return "";var s=(Date.now()-new Date(iso).getTime())/1000;if(s<60)return "agora";if(s<3600)return Math.floor(s/60)+" min";if(s<86400)return Math.floor(s/3600)+" h";return Math.floor(s/86400)+" d"}
+function paraInput(iso){if(!iso)return "";var d=new Date(iso);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
+function deInput(v){return v?new Date(v).toISOString():null}
+function dataBR(iso){return new Date(iso).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}
+
+/* ---------- API ---------- */
+function salvaSess(s){S.sess=s;try{if(s)localStorage.setItem("crm_sess",JSON.stringify(s));else localStorage.removeItem("crm_sess")}catch(e){}}
+function carregaSess(){try{return JSON.parse(localStorage.getItem("crm_sess")||"null")}catch(e){return null}}
+function tokenOk(r){if(!r||!r.access_token)throw new Error("Resposta inválida");salvaSess({access_token:r.access_token,refresh_token:r.refresh_token,exp:Date.now()+(r.expires_in||3600)*1000})}
+function authReq(grant,body){
+  return fetch(SB+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:{"apikey":KEY,"Content-Type":"application/json"},body:JSON.stringify(body)})
+   .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error_description||j.msg||"Falha no login");return j})});
+}
+function garanteToken(){
+  if(!S.sess)return Promise.reject(new Error("sem sessão"));
+  if(S.sess.exp-Date.now()>60000)return Promise.resolve();
+  return authReq("refresh_token",{refresh_token:S.sess.refresh_token}).then(tokenOk);
+}
+function api(path,opt){
+  opt=opt||{};
+  return garanteToken().then(function(){
+    var h={"apikey":KEY,"Authorization":"Bearer "+S.sess.access_token,"Content-Type":"application/json"};
+    if(opt.prefer)h["Prefer"]=opt.prefer;
+    return fetch(SB+"/rest/v1/"+path,{method:opt.method||"GET",headers:h,body:opt.body?JSON.stringify(opt.body):undefined});
+  }).then(function(r){
+    if(r.status===204)return null;
+    return r.json().then(function(j){if(!r.ok){var e=new Error(j.message||"Erro");e.code=j.code;throw e}return j});
+  });
+}
+
+/* ---------- login ---------- */
+function entrar(){
+  $("lerr").textContent="";$("go").disabled=true;
+  authReq("password",{email:$("em").value.trim(),password:$("pw").value}).then(tokenOk).then(iniciar)
+   .catch(function(e){$("lerr").textContent=/invalid/i.test(e.message)?"E-mail ou senha incorretos.":e.message})
+   .then(function(){$("go").disabled=false});
+}
+function sair(){salvaSess(null);$("app").classList.add("hide");$("login").classList.remove("hide");$("pw").value=""}
+
+function iniciar(){
+  $("login").classList.add("hide");$("app").classList.remove("hide");
+  return carregar();
+}
+function carregar(){
+  return Promise.all([api("leads?select=*&order=atualizado_em.desc&limit=1000"),api("respostas_rapidas?select=*&order=ordem.asc")])
+   .then(function(r){S.leads=r[0];S.rapidas=r[1];desenha()})
+   .catch(function(e){if(/sess/i.test(e.message)||/JWT/i.test(e.message)){sair();toast("Sessão expirada. Entre de novo.")}else toast("Erro ao carregar: "+e.message)});
+}
+
+/* ---------- tela ---------- */
+function filtrados(){
+  var q=$("busca").value.toLowerCase().trim(),f=$("fret").value,agora=Date.now();
+  return S.leads.filter(function(l){
+    if(f==="ret"&&!(l.proximo_contato&&new Date(l.proximo_contato).getTime()<=agora+86400000&&l.etapa!=="perdido"&&l.etapa!=="entregue"))return false;
+    if(!q)return true;
+    return ((l.nome||"")+" "+l.telefone+" "+(l.moto_interesse||"")).toLowerCase().indexOf(q)>-1;
+  });
+}
+function desenha(){
+  var ls=filtrados(),agora=Date.now(),venc=0;
+  S.leads.forEach(function(l){if(l.proximo_contato&&new Date(l.proximo_contato).getTime()<=agora&&l.etapa!=="perdido"&&l.etapa!=="entregue")venc++});
+  var st='<div class="stat"><b>'+S.leads.length+'</b><span>Total de leads</span></div>';
+  st+='<div class="stat al"><b>'+venc+'</b><span>Retornos vencidos</span></div>';
+  ETAPAS.forEach(function(e){st+='<div class="stat"><b>'+S.leads.filter(function(l){return l.etapa===e[0]}).length+'</b><span>'+e[1]+'</span></div>'});
+  $("stats").innerHTML=st;
+  var h="";
+  ETAPAS.forEach(function(e,i){
+    var items=ls.filter(function(l){return l.etapa===e[0]});
+    h+='<div class="col" data-e="'+e[0]+'"><h3>'+e[1]+' <i>'+items.length+'</i></h3>';
+    items.forEach(function(l){
+      var tags="";
+      if(l.moto_interesse)tags+='<span class="tag">'+esc(l.moto_interesse)+'</span>';
+      if(l.proximo_contato){var t=new Date(l.proximo_contato).getTime();
+        if(t<=agora)tags+='<span class="tag rd">Retornar agora</span>';
+        else if(t-agora<86400000)tags+='<span class="tag am">Retorno '+dataBR(l.proximo_contato)+'</span>';}
+      h+='<div class="card" draggable="true" data-id="'+l.id+'">'+
+        (i<4?'<button class="mv" data-mv="'+l.id+'" title="Avançar etapa">→</button>':'')+
+        '<b>'+esc(l.nome||"Sem nome")+'</b><small>'+esc(fmtTel(l.telefone))+'</small>'+
+        '<small>'+esc(l.origem||"")+(l.ultima_mensagem_em?' · última msg há '+quando(l.ultima_mensagem_em):'')+'</small>'+tags+'</div>';
+    });
+    h+='</div>';
+  });
+  $("board").innerHTML=h;
+}
+function acha(id){for(var i=0;i<S.leads.length;i++)if(S.leads[i].id===id)return S.leads[i];return null}
+function mudaEtapa(id,et){
+  var l=acha(id);if(!l||l.etapa===et)return;
+  var antiga=l.etapa;l.etapa=et;desenha();
+  api("leads?id=eq."+id,{method:"PATCH",body:{etapa:et}}).catch(function(e){l.etapa=antiga;desenha();toast("Não salvou: "+e.message)});
+}
+
+/* ---------- modal do lead ---------- */
+function abrir(id){
+  var l=id?acha(id):{etapa:"novo",origem:"WhatsApp"};S.aberto=id||null;
+  var o=function(arr,sel){return arr.map(function(x){var v=Array.isArray(x)?x[0]:x,t=Array.isArray(x)?x[1]:x;return '<option value="'+esc(v)+'"'+(v===sel?" selected":"")+'>'+esc(t)+'</option>'}).join("")};
+  var tri=function(v){return '<option value="">—</option><option value="true"'+(v===true?" selected":"")+'>Sim</option><option value="false"'+(v===false?" selected":"")+'>Não</option>'};
+  var h='<h2>'+(id?esc(l.nome||"Lead"):"Novo lead")+'</h2>'+
+   '<div class="g2"><div><label>Nome</label><input id="f_nome" value="'+esc(l.nome)+'"></div>'+
+   '<div><label>Telefone (WhatsApp)</label><input id="f_tel" inputmode="tel" value="'+esc(l.telefone?fmtTel(l.telefone):"")+'"></div>'+
+   '<div><label>Etapa</label><select id="f_etapa">'+o(ETAPAS,l.etapa)+'</select></div>'+
+   '<div><label>Origem</label><select id="f_origem">'+o(ORIGENS,l.origem)+'</select></div>'+
+   '<div><label>Moto de interesse</label><input id="f_moto" value="'+esc(l.moto_interesse)+'"></div>'+
+   '<div><label>Plano</label><input id="f_plano" value="'+esc(l.plano)+'"></div>'+
+   '<div><label>Tem CNH A?</label><select id="f_cnh">'+tri(l.possui_cnh_a)+'</select></div>'+
+   '<div><label>Trabalha com app?</label><select id="f_app">'+tri(l.trabalha_app)+'</select></div>'+
+   '<div><label>CPF</label><input id="f_cpf" inputmode="numeric" value="'+esc(l.cpf)+'"></div>'+
+   '<div><label>Vendedor</label><input id="f_vend" value="'+esc(l.vendedor)+'"></div></div>'+
+   '<label>Próximo contato (lembrete)</label><input id="f_prox" type="datetime-local" value="'+paraInput(l.proximo_contato)+'">'+
+   '<label>Motivo da perda (se perdido)</label><input id="f_perda" value="'+esc(l.motivo_perda)+'">'+
+   '<label>Observações</label><textarea id="f_obs" rows="3">'+esc(l.observacoes)+'</textarea>'+
+   '<div class="row"><button class="btn ok" id="b_salvar">Salvar</button><button class="btn sec" id="b_fechar">Fechar</button>'+(id?'<button class="btn rd" id="b_del" style="margin-left:auto">Excluir</button>':'')+'</div><div class="err" id="m_err"></div>';
+  if(id){
+    h+='<hr style="border:0;border-top:1px solid var(--bd);margin:14px 0"><h3 style="margin:0 0 6px">Conversa</h3><div class="msgs" id="msgs">Carregando…</div>'+
+     '<label>Mensagem pronta</label><select id="f_rap"><option value="">Escolher…</option>'+S.rapidas.map(function(r,i){return '<option value="'+i+'">'+esc(r.titulo)+'</option>'}).join("")+'</select>'+
+     '<label>Texto da mensagem</label><textarea id="f_txt" rows="3" placeholder="Escreva ou escolha uma mensagem pronta"></textarea>'+
+     '<div class="row"><a class="btn ok" id="b_wa" target="_blank" rel="noopener" style="text-decoration:none">Abrir no WhatsApp</a><button class="btn sec" id="b_regr">Registrar mensagem recebida</button></div>'+
+     '<div class="hint" style="margin-top:6px">Ao abrir o WhatsApp, a mensagem enviada fica registrada no histórico. Depois que o número da loja for conectado ao Enlazá, as conversas passam a entrar sozinhas.</div>';
+  }
+  $("sheet").innerHTML=h;$("modal").classList.add("on");
+  $("b_fechar").onclick=fechar;$("b_salvar").onclick=salvar;
+  if(id){$("b_del").onclick=excluir;$("f_rap").onchange=pronta;$("b_wa").onclick=enviarWA;$("b_regr").onclick=regRecebida;carregaMsgs()}
+}
+function fechar(){$("modal").classList.remove("on");S.aberto=null}
+function tri(v){return v===""?null:v==="true"}
+function salvar(){
+  var tel=normTel($("f_tel").value);
+  if(tel.length<12){$("m_err").textContent="Informe o telefone com DDD.";return}
+  var d={nome:$("f_nome").value.trim()||null,telefone:tel,etapa:$("f_etapa").value,origem:$("f_origem").value,
+    moto_interesse:$("f_moto").value.trim()||null,plano:$("f_plano").value.trim()||null,possui_cnh_a:tri($("f_cnh").value),
+    trabalha_app:tri($("f_app").value),cpf:soDig($("f_cpf").value)||null,vendedor:$("f_vend").value.trim()||null,
+    proximo_contato:deInput($("f_prox").value),motivo_perda:$("f_perda").value.trim()||null,observacoes:$("f_obs").value.trim()||null};
+  $("b_salvar").disabled=true;
+  var p=S.aberto?api("leads?id=eq."+S.aberto,{method:"PATCH",body:d,prefer:"return=representation"}):api("leads",{method:"POST",body:d,prefer:"return=representation"});
+  p.then(function(r){
+    var n=r[0];
+    if(S.aberto){for(var i=0;i<S.leads.length;i++)if(S.leads[i].id===n.id)S.leads[i]=n}else S.leads.unshift(n);
+    desenha();fechar();toast("Lead salvo")
+  }).catch(function(e){$("m_err").textContent=e.code==="23505"?"Já existe um lead com esse telefone.":"Erro: "+e.message;$("b_salvar").disabled=false});
+}
+function excluir(){
+  if(!confirm("Excluir este lead e toda a conversa? Não dá para desfazer."))return;
+  api("leads?id=eq."+S.aberto,{method:"DELETE"}).then(function(){S.leads=S.leads.filter(function(l){return l.id!==S.aberto});desenha();fechar();toast("Lead excluído")})
+   .catch(function(e){toast("Erro: "+e.message)});
+}
+function carregaMsgs(){
+  api("mensagens?lead_id=eq."+S.aberto+"&select=*&order=enviada_em.asc").then(function(ms){
+    var b=$("msgs");if(!b)return;
+    b.innerHTML=ms.length?ms.map(function(m){return '<div class="m '+(m.direcao==="saida"?"s":"e")+'">'+esc(m.texto)+'<small>'+(m.direcao==="saida"?"Enviada":"Recebida")+' · '+dataBR(m.enviada_em)+'</small></div>'}).join(""):'<span class="hint">Nenhuma mensagem registrada ainda.</span>';
+    b.scrollTop=b.scrollHeight;
+  }).catch(function(e){if($("msgs"))$("msgs").textContent="Erro: "+e.message});
+}
+function pronta(){
+  var i=$("f_rap").value;if(i==="")return;
+  var l=acha(S.aberto),n=(l.nome||"").split(" ")[0];
+  $("f_txt").value=S.rapidas[i].texto.replace(/\{nome\}/g,n);atualizaWA();
+}
+function atualizaWA(){var l=acha(S.aberto);$("b_wa").href="https://wa.me/"+soDig(l.telefone)+"?text="+encodeURIComponent($("f_txt").value)}
+function registra(dir,txt){
+  var l=acha(S.aberto);
+  return api("mensagens",{method:"POST",body:{lead_id:l.id,direcao:dir,texto:txt}}).then(function(){
+    return api("leads?id=eq."+l.id,{method:"PATCH",body:{ultima_mensagem_em:new Date().toISOString()},prefer:"return=representation"})
+  }).then(function(r){for(var i=0;i<S.leads.length;i++)if(S.leads[i].id===l.id)S.leads[i]=r[0];desenha();carregaMsgs()});
+}
+function enviarWA(){
+  var t=$("f_txt").value.trim();atualizaWA();
+  if(!t){toast("Escreva a mensagem primeiro");return false}
+  registra("saida",t).then(function(){$("f_txt").value="";$("f_rap").value=""}).catch(function(e){toast("Não registrou: "+e.message)});
+}
+function regRecebida(){
+  var t=$("f_txt").value.trim();if(!t){toast("Cole no campo o texto que o cliente enviou");return}
+  registra("entrada",t).then(function(){$("f_txt").value=""}).catch(function(e){toast("Erro: "+e.message)});
+}
+
+/* ---------- eventos ---------- */
+$("go").onclick=entrar;$("pw").onkeydown=function(e){if(e.key==="Enter")entrar()};
+$("sair").onclick=sair;$("novo").onclick=function(){abrir(null)};$("rec").onclick=function(){carregar().then(function(){toast("Atualizado")})};
+$("busca").oninput=desenha;$("fret").onchange=desenha;
+$("modal").onclick=function(e){if(e.target===$("modal"))fechar()};
+$("sheet").addEventListener("input",function(e){if(e.target.id==="f_txt"&&S.aberto)atualizaWA()});
+$("board").onclick=function(e){
+  var mv=e.target.closest("[data-mv]");
+  if(mv){e.stopPropagation();var l=acha(mv.getAttribute("data-mv")),i=0;ETAPAS.forEach(function(x,k){if(x[0]===l.etapa)i=k});if(i<4)mudaEtapa(l.id,ETAPAS[i+1][0]);return}
+  var c=e.target.closest(".card");if(c)abrir(c.getAttribute("data-id"));
+};
+var arrasta=null;
+$("board").addEventListener("dragstart",function(e){var c=e.target.closest(".card");if(c){arrasta=c.getAttribute("data-id");try{e.dataTransfer.setData("text/plain",arrasta)}catch(x){}}});
+$("board").addEventListener("dragover",function(e){var c=e.target.closest(".col");if(c&&arrasta){e.preventDefault();c.classList.add("over")}});
+$("board").addEventListener("dragleave",function(e){var c=e.target.closest(".col");if(c)c.classList.remove("over")});
+$("board").addEventListener("drop",function(e){var c=e.target.closest(".col");if(c&&arrasta){e.preventDefault();c.classList.remove("over");mudaEtapa(arrasta,c.getAttribute("data-e"));arrasta=null}});
+setInterval(function(){if(S.sess&&!$("modal").classList.contains("on"))carregar()},60000);
+
+(function(){var s=carregaSess();if(s){S.sess=s;iniciar().catch(sair)}})();
+</script>
+</body>
+</html>
