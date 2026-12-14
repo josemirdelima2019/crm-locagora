@@ -178,6 +178,21 @@ $("go").onclick=async()=>{
       if(ant){ ant.ult=Math.max(ant.ult,a.ult); if(!ant.nome&&a.nome) ant.nome=a.nome; msgsPor.set(a.tel,(msgsPor.get(a.tel)||[]).concat(ms)); }
       else{ porTel.set(a.tel,a); msgsPor.set(a.tel,ms); }
     }
+    if(semNumero>alvo.length/2){
+      const mask=o=>JSON.stringify(o).replace(/\d/g,"#").slice(0,700);
+      try{
+        const ex1=alvo.find(a=>a.jid.endsWith("@lid"));
+        log("--- DIAGNÓSTICO (números trocados por #) ---");
+        const c1=chats.find(c=>(c.remoteJid||c.id)===ex1.jid);
+        log("chat: "+mask(c1));
+        const ms1=porJid.get(ex1.jid)||[];
+        if(ms1[0]){ log("msg.key: "+mask(ms1[0].key)); log("msg campos: "+Object.keys(ms1[0]).join(",")); }
+        else log("essa conversa não tem mensagens");
+        try{ const ct=await evo(base,key,inst,"/chat/findContacts",{where:{remoteJid:ex1.jid}}); log("contato: "+mask(ct)); }
+        catch(e){ log("contato: "+e.message) }
+      }catch(e){ log("diagnóstico falhou: "+e.message) }
+      log("--- FIM DO DIAGNÓSTICO ---");
+    }
     if(semNumero) log(semNumero+" conversas ficaram de fora por não ter número de telefone nas mensagens.");
     alvo.length=0;
     for(const a of porTel.values()) if(a.ult>=corte) alvo.push(a);
