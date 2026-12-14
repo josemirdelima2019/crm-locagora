@@ -161,8 +161,9 @@ $("go").onclick=async()=>{
     }
     await Promise.all([worker(),worker(),worker(),worker()]);
 
-    // descobre o telefone (conversas @lid trazem o número em remoteJidAlt) e agrupa por telefone
-    const msgsPor=new Map(); const porTel=new Map();
+    // descobre o telefone (se alguma mensagem trouxer) e agrupa; sem telefone, o contato fica identificado pelo código @lid
+    const msgsPor=new Map(); const porChave=new Map();
+    const kOf=a=>a.tel?"t"+a.tel:"l"+a.jid;
     for(const a of alvo){
       const ms=porJid.get(a.jid)||[];
       if(!a.tel){
@@ -172,60 +173,55 @@ $("go").onclick=async()=>{
           if(cand){ const d=digits(String(cand).split("@")[0]); if(d.length>=10){a.tel=d;break} }
         }
       }
-      if(!a.tel){ if(ms.length) semNumero++; continue }
+      if(!a.tel) semNumero++;
+      a.lid=a.jid.endsWith("@lid")?a.jid:null;
       a.ult=ms.length?Math.max(...ms.map(ts)):0;
-      const ant=porTel.get(a.tel);
-      if(ant){ ant.ult=Math.max(ant.ult,a.ult); if(!ant.nome&&a.nome) ant.nome=a.nome; msgsPor.set(a.tel,(msgsPor.get(a.tel)||[]).concat(ms)); }
-      else{ porTel.set(a.tel,a); msgsPor.set(a.tel,ms); }
+      const ch=kOf(a), ant=porChave.get(ch);
+      if(ant){ ant.ult=Math.max(ant.ult,a.ult); if(!ant.nome&&a.nome) ant.nome=a.nome; if(!ant.lid&&a.lid) ant.lid=a.lid; msgsPor.set(ch,(msgsPor.get(ch)||[]).concat(ms)); }
+      else{ porChave.set(ch,a); msgsPor.set(ch,ms); }
     }
-    if(semNumero>alvo.length/2){
-      const mask=o=>JSON.stringify(o).replace(/\d/g,"#").slice(0,700);
-      try{
-        const ex1=alvo.find(a=>a.jid.endsWith("@lid"));
-        log("--- DIAGNÓSTICO (números trocados por #) ---");
-        const c1=chats.find(c=>(c.remoteJid||c.id)===ex1.jid);
-        log("chat: "+mask(c1));
-        const ms1=porJid.get(ex1.jid)||[];
-        if(ms1[0]){ log("msg.key: "+mask(ms1[0].key)); log("msg campos: "+Object.keys(ms1[0]).join(",")); }
-        else log("essa conversa não tem mensagens");
-        try{ const ct=await evo(base,key,inst,"/chat/findContacts",{where:{remoteJid:ex1.jid}}); log("contato: "+mask(ct)); }
-        catch(e){ log("contato: "+e.message) }
-      }catch(e){ log("diagnóstico falhou: "+e.message) }
-      log("--- FIM DO DIAGNÓSTICO ---");
-    }
-    if(semNumero) log(semNumero+" conversas ficaram de fora por não ter número de telefone nas mensagens.");
+    if(semNumero) log(semNumero+" contatos sem número de telefone: entram identificados pelo nome; o número é preenchido quando o cliente escrever de novo.");
     alvo.length=0;
-    for(const a of porTel.values()) if(a.ult>=corte) alvo.push(a);
-    if(!qtd) alvo.forEach(a=>msgsPor.set(a.tel,[]));
+    for(const a of porChave.values()) if(a.ult>=corte) alvo.push(a);
+    if(!qtd) alvo.forEach(a=>msgsPor.set(kOf(a),[]));
     log(alvo.length+" contatos com mensagens nos últimos "+dias+" dias.");
     if(!alvo.length){log("Nada para importar.");b.disabled=false;return}
 
-    const ex=await sb("leads?select=id,telefone&limit=10000",{headers:sbh()});
-    const mapa=new Map(ex.map(l=>[l.telefone,l.id]));
-    const novos=alvo.filter(a=>!mapa.has(a.tel));
+    const ex=await sb("leads?select=id,telefone,lid&limit=10000",{headers:sbh()});
+    const mapa=new Map(); const lidUsados=new Set();
+    for(const l of ex){ if(l.telefone) mapa.set("t"+l.telefone,l.id); if(l.lid){ mapa.set("l"+l.lid,l.id); lidUsados.add(l.lid) } }
+    // contato sem número cujo @lid já pertence a um lead com telefone: reaproveita esse lead
+    for(const a of alvo){ if(!a.tel&&a.lid&&mapa.has("l"+a.lid)) mapa.set(kOf(a),mapa.get("l"+a.lid)); }
+    const novos=alvo.filter(a=>!mapa.has(kOf(a)));
     log(novos.length+" contatos novos; "+(alvo.length-novos.length)+" já existiam (só ganham mensagens).");
 
-    // cria leads novos
-    const linhas=novos.map(a=>{
-      const ms=msgsPor.get(a.tel)||[];
-      const ult=a.ult;
+    // cria leads novos (com telefone / sem telefone)
+    const linha=a=>{
+      const ms=msgsPor.get(kOf(a))||[];
       const rec=ms.find(m=>m.key&&!m.key.fromMe&&m.pushName);
-      return {telefone:a.tel,nome:(rec&&rec.pushName)||a.nome||null,origem:"WhatsApp",etapa:"novo",
-        ultima_mensagem_em:ult?new Date(ult*1000).toISOString():null};
-    });
-    if(linhas.length){
-      for(let i=0;i<linhas.length;i+=200){
-        const r=await sb("leads?on_conflict=telefone&select=id,telefone",{method:"POST",
-          headers:sbh({Prefer:"resolution=ignore-duplicates,return=representation"}),body:JSON.stringify(linhas.slice(i,i+200))});
-        for(const l of r) mapa.set(l.telefone,l.id);
+      let lid=a.lid; if(lid&&lidUsados.has(lid)) lid=null; if(lid) lidUsados.add(lid);
+      return {telefone:a.tel||null,lid:lid,nome:(rec&&rec.pushName)||a.nome||null,origem:"WhatsApp",etapa:"novo",
+        ultima_mensagem_em:a.ult?new Date(a.ult*1000).toISOString():null};
+    };
+    const comTel=novos.filter(a=>a.tel).map(a=>({a,l:linha(a)}));
+    const semTel=novos.filter(a=>!a.tel).map(a=>({a,l:linha(a)}));
+    async function cria(lista,conflito){
+      for(let i=0;i<lista.length;i+=200){
+        const parte=lista.slice(i,i+200);
+        const r=await sb("leads?on_conflict="+conflito+"&select=id,telefone,lid",{method:"POST",
+          headers:sbh({Prefer:"resolution=ignore-duplicates,return=representation"}),body:JSON.stringify(parte.map(x=>x.l))});
+        for(const l of r){ if(l.telefone) mapa.set("t"+l.telefone,l.id); if(l.lid) mapa.set("l"+l.lid,l.id); }
       }
     }
+    await cria(comTel,"telefone");
+    await cria(semTel,"lid");
+    for(const a of alvo){ if(!mapa.has(kOf(a))&&a.lid&&mapa.has("l"+a.lid)) mapa.set(kOf(a),mapa.get("l"+a.lid)); }
     log("Leads criados. Gravando mensagens…"); prog(0.85);
 
     const msgs=[];
     for(const a of alvo){
-      const id=mapa.get(a.tel); if(!id) continue;
-      for(const m of msgsPor.get(a.tel)||[]){
+      const id=mapa.get(kOf(a)); if(!id) continue;
+      for(const m of msgsPor.get(kOf(a))||[]){
         const t=textoDe(m); const wid=m.key&&m.key.id; if(t==null||!wid) continue;
         msgs.push({lead_id:id,direcao:m.key.fromMe?"saida":"entrada",texto:t,wa_message_id:wid,
           enviada_em:new Date((ts(m)||a.t||Date.now()/1000)*1000).toISOString()});

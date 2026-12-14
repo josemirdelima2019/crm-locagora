@@ -151,7 +151,7 @@ function filtrados(){
   return S.leads.filter(function(l){
     if(f==="ret"&&!(l.proximo_contato&&new Date(l.proximo_contato).getTime()<=agora+86400000&&l.etapa!=="perdido"&&l.etapa!=="entregue"))return false;
     if(!q)return true;
-    return ((l.nome||"")+" "+l.telefone+" "+(l.moto_interesse||"")).toLowerCase().indexOf(q)>-1;
+    return ((l.nome||"")+" "+(l.telefone||"")+" "+(l.moto_interesse||"")).toLowerCase().indexOf(q)>-1;
   });
 }
 function desenha(){
@@ -173,7 +173,7 @@ function desenha(){
         else if(t-agora<86400000)tags+='<span class="tag am">Retorno '+dataBR(l.proximo_contato)+'</span>';}
       h+='<div class="card" draggable="true" data-id="'+l.id+'">'+
         (i<4?'<button class="mv" data-mv="'+l.id+'" title="Avançar etapa">→</button>':'')+
-        '<b>'+esc(l.nome||"Sem nome")+'</b><small>'+esc(fmtTel(l.telefone))+'</small>'+
+        '<b>'+esc(l.nome||"Sem nome")+'</b><small>'+(l.telefone?esc(fmtTel(l.telefone)):'<i>sem número ainda</i>')+'</small>'+
         '<small>'+esc(l.origem||"")+(l.ultima_mensagem_em?' · última msg há '+quando(l.ultima_mensagem_em):'')+'</small>'+tags+'</div>';
     });
     h+='</div>';
@@ -222,7 +222,9 @@ function fechar(){$("modal").classList.remove("on");S.aberto=null}
 function tri(v){return v===""?null:v==="true"}
 function salvar(){
   var tel=normTel($("f_tel").value);
-  if(tel.length<12){$("m_err").textContent="Informe o telefone com DDD.";return}
+  var atual=S.aberto?acha(S.aberto):null;
+  if(tel.length<12&&!(atual&&atual.lid&&!soDig($("f_tel").value))){$("m_err").textContent="Informe o telefone com DDD.";return}
+  if(tel.length<12)tel=null;
   var d={nome:$("f_nome").value.trim()||null,telefone:tel,etapa:$("f_etapa").value,origem:$("f_origem").value,
     moto_interesse:$("f_moto").value.trim()||null,plano:$("f_plano").value.trim()||null,possui_cnh_a:tri($("f_cnh").value),
     trabalha_app:tri($("f_app").value),cpf:soDig($("f_cpf").value)||null,vendedor:$("f_vend").value.trim()||null,
@@ -252,7 +254,7 @@ function pronta(){
   var l=acha(S.aberto),n=(l.nome||"").split(" ")[0];
   $("f_txt").value=S.rapidas[i].texto.replace(/\{nome\}/g,n);atualizaWA();
 }
-function atualizaWA(){var l=acha(S.aberto);$("b_wa").href="https://wa.me/"+soDig(l.telefone)+"?text="+encodeURIComponent($("f_txt").value)}
+function atualizaWA(){var l=acha(S.aberto);if(!l.telefone){$("b_wa").removeAttribute("href");return}$("b_wa").href="https://wa.me/"+soDig(l.telefone)+"?text="+encodeURIComponent($("f_txt").value)}
 function registra(dir,txt){
   var l=acha(S.aberto);
   return api("mensagens",{method:"POST",body:{lead_id:l.id,direcao:dir,texto:txt}}).then(function(){
@@ -260,6 +262,8 @@ function registra(dir,txt){
   }).then(function(r){for(var i=0;i<S.leads.length;i++)if(S.leads[i].id===l.id)S.leads[i]=r[0];desenha();carregaMsgs()});
 }
 function enviarWA(){
+  var l0=acha(S.aberto);
+  if(!l0.telefone){toast("Este contato ainda não tem número. Ele aparece quando o cliente escrever de novo.");return false}
   var t=$("f_txt").value.trim();atualizaWA();
   if(!t){toast("Escreva a mensagem primeiro");return false}
   registra("saida",t).then(function(){$("f_txt").value="";$("f_rap").value=""}).catch(function(e){toast("Não registrou: "+e.message)});
