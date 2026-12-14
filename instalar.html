@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Instalar CRM Locagora</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1e3a8a">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CRM Locagora">
+<style>
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f1f5f9;color:#0f172a}
+.box{max-width:420px;margin:6vh auto;background:#fff;padding:28px 22px;border-radius:18px;box-shadow:0 4px 24px #0001;text-align:center}
+img{width:96px;height:96px;border-radius:22px}
+h1{color:#1e3a8a;margin:14px 0 4px;font-size:24px}
+p{color:#64748b;margin:6px 0}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;background:#1d4ed8;color:#fff;font-size:17px;font-weight:700;margin-top:18px;cursor:pointer;text-decoration:none}
+.btn.sec{background:#fff;color:#1d4ed8;border:1px solid #1d4ed8}
+.passos{text-align:left;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px 12px 32px;margin-top:18px;display:none}
+.passos li{margin:6px 0}
+.ok{color:#16a34a;font-weight:700;margin-top:16px;display:none}
+</style>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js"));</script>
+</head>
+<body>
+<div class="box">
+  <img src="icon-512.png" alt="">
+  <h1>CRM Locagora</h1>
+  <p>Instale o app no seu celular ou computador.</p>
+
+  <button class="btn" id="instalar" style="display:none">Instalar app</button>
+
+  <ol class="passos" id="ios">
+    <li>Abra este link no <b>Safari</b>.</li>
+    <li>Toque em <b>Compartilhar</b> (quadrado com seta para cima).</li>
+    <li>Toque em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>.</li>
+  </ol>
+
+  <ol class="passos" id="android">
+    <li>Abra este link no <b>Chrome</b>.</li>
+    <li>Toque nos <b>três pontinhos</b> no canto de cima.</li>
+    <li>Toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).</li>
+  </ol>
+
+  <ol class="passos" id="pc">
+    <li>Abra este link no <b>Chrome</b> ou <b>Edge</b>.</li>
+    <li>Clique no ícone de instalar na barra de endereço (à direita).</li>
+  </ol>
+
+  <div class="ok" id="ok">App instalado! Procure o ícone "CRM Locagora".</div>
+
+  <a class="btn sec" href="index.html">Abrir o CRM no navegador</a>
+</div>
+<script>
+const ua=navigator.userAgent;
+const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const android=/Android/.test(ua);
+const instalado=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+const mostra=id=>document.getElementById(id).style.display="block";
+if(instalado){mostra("ok")}
+else{mostra(ios?"ios":android?"android":"pc")}
+let pedido;
+addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();pedido=e;
+  document.getElementById("instalar").style.display="block";
+});
+document.getElementById("instalar").onclick=async()=>{
+  if(!pedido)return;
+  pedido.prompt();
+  const r=await pedido.userChoice;
+  if(r.outcome==="accepted")document.getElementById("instalar").style.display="none";
+  pedido=null;
+};
+addEventListener("appinstalled",()=>{mostra("ok");document.getElementById("instalar").style.display="none"});
+</script>
+</body>
+</html>
