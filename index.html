@@ -30,6 +30,7 @@ header .btn{background:#ffffff22;padding:7px 11px}
 .stat.al b{color:var(--rd)}
 .board{display:flex;gap:10px;padding:8px 14px 40px;overflow-x:auto;align-items:flex-start}
 .col{background:#e8edf4;border-radius:14px;min-width:250px;width:250px;padding:8px}
+.col[data-e="reprovado"]{background:#fde8e8}
 .col.over{outline:2px dashed var(--az)}
 .col h3{margin:4px 6px 8px;font-size:13px;display:flex;justify-content:space-between}
 .col h3 i{font-style:normal;background:#fff;border-radius:99px;padding:0 8px}
@@ -94,13 +95,15 @@ header .btn{background:#ffffff22;padding:7px 11px}
 <script>
 var SB = "https://qimlornorftecsjxwynd.supabase.co";
 var KEY = "sb_publishable_xV8ycgStd6acocCrez0Dng_Fylj5iUN";
-var ETAPAS = [["novo","Novo lead"],["pre_analise","Pré-análise"],["documentos","Documentos"],["aprovado","Aprovado"],["entregue","Entregue"],["perdido","Perdido"]];
+var ETAPAS = [["novo","Novo lead"],["pre_analise","Pré-análise"],["documentos","Documentos"],["aprovado","Aprovado"],["reprovado","Reprovado"],["entregue","Entregue"],["perdido","Perdido"]];
 var ORIGENS = ["WhatsApp","Instagram","Catálogo","Indicação","Loja","Outro"];
 var S = {leads:[], rapidas:[], sess:null, aberto:null};
 
 function $(id){return document.getElementById(id)}
 function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function toast(t){var e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display="none"},2600)}
+var PROX={novo:"pre_analise",pre_analise:"documentos",documentos:"aprovado",aprovado:"entregue"};
+var FINAIS={perdido:1,entregue:1,reprovado:1};
 function nomeEtapa(k){for(var i=0;i<ETAPAS.length;i++)if(ETAPAS[i][0]===k)return ETAPAS[i][1];return k}
 function soDig(t){return String(t||"").replace(/\D/g,"")}
 function normTel(t){var d=soDig(t);if(d.length===10||d.length===11)d="55"+d;return d}
@@ -158,14 +161,14 @@ function carregar(){
 function filtrados(){
   var q=$("busca").value.toLowerCase().trim(),f=$("fret").value,agora=Date.now();
   return S.leads.filter(function(l){
-    if(f==="ret"&&!(l.proximo_contato&&new Date(l.proximo_contato).getTime()<=agora+86400000&&l.etapa!=="perdido"&&l.etapa!=="entregue"))return false;
+    if(f==="ret"&&!(l.proximo_contato&&new Date(l.proximo_contato).getTime()<=agora+86400000&&!FINAIS[l.etapa]))return false;
     if(!q)return true;
     return ((l.nome||"")+" "+(l.telefone||"")+" "+(l.moto_interesse||"")).toLowerCase().indexOf(q)>-1;
   });
 }
 function desenha(){
   var ls=filtrados(),agora=Date.now(),venc=0;
-  S.leads.forEach(function(l){if(l.proximo_contato&&new Date(l.proximo_contato).getTime()<=agora&&l.etapa!=="perdido"&&l.etapa!=="entregue")venc++});
+  S.leads.forEach(function(l){if(l.proximo_contato&&new Date(l.proximo_contato).getTime()<=agora&&!FINAIS[l.etapa])venc++});
   var st='<div class="stat"><b>'+S.leads.length+'</b><span>Total de leads</span></div>';
   st+='<div class="stat al"><b>'+venc+'</b><span>Retornos vencidos</span></div>';
   ETAPAS.forEach(function(e){st+='<div class="stat"><b>'+S.leads.filter(function(l){return l.etapa===e[0]}).length+'</b><span>'+e[1]+'</span></div>'});
@@ -181,7 +184,7 @@ function desenha(){
         if(t<=agora)tags+='<span class="tag rd">Retornar agora</span>';
         else if(t-agora<86400000)tags+='<span class="tag am">Retorno '+dataBR(l.proximo_contato)+'</span>';}
       h+='<div class="card" draggable="true" data-id="'+l.id+'">'+
-        (i<4?'<button class="mv" data-mv="'+l.id+'" title="Avançar etapa">→</button>':'')+
+        (PROX[e[0]]?'<button class="mv" data-mv="'+l.id+'" title="Avançar etapa">→</button>':'')+
         '<b>'+esc(l.nome||"Sem nome")+'</b><small>'+(l.telefone?esc(fmtTel(l.telefone)):'<i>sem número ainda</i>')+'</small>'+
         '<small>'+esc(l.origem||"")+(l.ultima_mensagem_em?' · última msg há '+quando(l.ultima_mensagem_em):'')+'</small>'+tags+'</div>';
     });
@@ -213,7 +216,7 @@ function abrir(id){
    '<div><label>CPF</label><input id="f_cpf" inputmode="numeric" value="'+esc(l.cpf)+'"></div>'+
    '<div><label>Vendedor</label><input id="f_vend" value="'+esc(l.vendedor)+'"></div></div>'+
    '<label>Próximo contato (lembrete)</label><input id="f_prox" type="datetime-local" value="'+paraInput(l.proximo_contato)+'">'+
-   '<label>Motivo da perda (se perdido)</label><input id="f_perda" value="'+esc(l.motivo_perda)+'">'+
+   '<label>Motivo (se perdido ou reprovado)</label><input id="f_perda" value="'+esc(l.motivo_perda)+'">'+
    '<label>Observações</label><textarea id="f_obs" rows="3">'+esc(l.observacoes)+'</textarea>'+
    '<div class="row"><button class="btn ok" id="b_salvar">Salvar</button><button class="btn sec" id="b_fechar">Fechar</button>'+(id?'<button class="btn sec" id="b_ficha">Gerar ficha de retirada</button><button class="btn rd" id="b_del" style="margin-left:auto">Excluir</button>':'')+'</div><div class="err" id="m_err"></div><div id="ficha"></div>';
   if(id){
@@ -326,7 +329,7 @@ $("modal").onclick=function(e){if(e.target===$("modal"))fechar()};
 $("sheet").addEventListener("input",function(e){if(e.target.id==="f_txt"&&S.aberto)atualizaWA()});
 $("board").onclick=function(e){
   var mv=e.target.closest("[data-mv]");
-  if(mv){e.stopPropagation();var l=acha(mv.getAttribute("data-mv")),i=0;ETAPAS.forEach(function(x,k){if(x[0]===l.etapa)i=k});if(i<4)mudaEtapa(l.id,ETAPAS[i+1][0]);return}
+  if(mv){e.stopPropagation();var l=acha(mv.getAttribute("data-mv"));if(l&&PROX[l.etapa])mudaEtapa(l.id,PROX[l.etapa]);return}
   var c=e.target.closest(".card");if(c)abrir(c.getAttribute("data-id"));
 };
 var arrasta=null;
