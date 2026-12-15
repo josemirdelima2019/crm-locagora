@@ -177,7 +177,7 @@ function carregar(){
 function filtrados(){
   var q=$("busca").value.toLowerCase().trim(),f=$("fret").value,agora=Date.now();
   return S.leads.filter(function(l){
-    if(l.telefone===BARBARA_TEL)return false;
+    if(l.telefone===BARBARA_TEL||l.ignorar)return false;
     if(f==="ret"&&!(l.proximo_contato&&new Date(l.proximo_contato).getTime()<=agora+86400000&&!FINAIS[l.etapa]))return false;
     if(f==="docp"&&l.docs!=="pendente")return false;
     if(f==="doce"&&l.docs!=="enviado")return false;
