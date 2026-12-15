@@ -25,6 +25,7 @@ header .btn{background:#ffffff22;padding:7px 11px}
 .bar{display:flex;gap:8px;padding:10px 14px;flex-wrap:wrap}
 .bar input{flex:1;min-width:150px}
 .stats{display:flex;gap:8px;padding:0 14px 6px;overflow-x:auto}
+#fixo{background:#fff7ed;border:2px solid #fb923c;border-radius:12px;padding:8px 12px;margin:8px 0;cursor:pointer}#fixo b{color:#c2410c}#fixo .ln{font-size:13px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fixo .ln.in{font-weight:700}#fixo.novo{animation:pisca 1.2s ease-in-out 4}@keyframes pisca{50%{background:#fed7aa}}
 .stat{background:#fff;border-radius:12px;padding:8px 14px;min-width:96px;border:1px solid var(--bd)}
 .stat b{display:block;font-size:20px}.stat span{font-size:11px;color:var(--mu)}
 .stat.al b{color:var(--rd)}
@@ -83,6 +84,7 @@ header .btn{background:#ffffff22;padding:7px 11px}
     <button class="btn" id="rec" title="Atualizar">↻</button>
     <button class="btn" id="sair">Sair</button>
   </header>
+  <div id="fixo" style="display:none"></div>
   <div class="stats" id="stats"></div>
   <div class="bar">
     <input id="busca" placeholder="Buscar por nome, telefone ou moto">
@@ -153,9 +155,21 @@ function iniciar(){
   $("login").classList.add("hide");$("app").classList.remove("hide");
   return carregar();
 }
+var BARBARA_TEL="553199711856",ultBarb=null;
+function barbara(){
+  var b=S.leads&&S.leads.filter(function(l){return l.telefone===BARBARA_TEL})[0];if(!b){$("fixo").style.display="none";return}
+  api("mensagens?select=direcao,texto,enviada_em&lead_id=eq."+b.id+"&order=enviada_em.desc&limit=4").then(function(ms){
+    var h='<b>📌 Bábara ADM (aprovações)</b>';
+    ms.slice().reverse().forEach(function(m){h+='<div class="ln'+(m.direcao==="entrada"?" in":"")+'">'+(m.direcao==="entrada"?"Bárbara: ":"Você: ")+esc((m.texto||"").replace(/\s+/g," "))+' <small>· há '+quando(m.enviada_em)+'</small></div>'});
+    var f=$("fixo");f.innerHTML=h;f.style.display="block";f.setAttribute("data-id",b.id);
+    var ent=ms.filter(function(m){return m.direcao==="entrada"})[0],k=ent&&ent.enviada_em;
+    if(ultBarb!==null&&k&&k!==ultBarb){f.classList.remove("novo");void f.offsetWidth;f.classList.add("novo");toast("Nova resposta da Bárbara")}
+    ultBarb=k||"";
+  }).catch(function(){});
+}
 function carregar(){
   return Promise.all([api("leads?select=*&order=atualizado_em.desc&limit=1000"),api("respostas_rapidas?select=*&order=ordem.asc")])
-   .then(function(r){S.leads=r[0];S.rapidas=r[1];desenha()})
+   .then(function(r){S.leads=r[0];S.rapidas=r[1];desenha();barbara()})
    .catch(function(e){if(/sess/i.test(e.message)||/JWT/i.test(e.message)){sair();toast("Sessão expirada. Entre de novo.")}else toast("Erro ao carregar: "+e.message)});
 }
 
@@ -163,6 +177,7 @@ function carregar(){
 function filtrados(){
   var q=$("busca").value.toLowerCase().trim(),f=$("fret").value,agora=Date.now();
   return S.leads.filter(function(l){
+    if(l.telefone===BARBARA_TEL)return false;
     if(f==="ret"&&!(l.proximo_contato&&new Date(l.proximo_contato).getTime()<=agora+86400000&&!FINAIS[l.etapa]))return false;
     if(f==="docp"&&l.docs!=="pendente")return false;
     if(f==="doce"&&l.docs!=="enviado")return false;
@@ -364,6 +379,8 @@ $("board").addEventListener("dragover",function(e){var c=e.target.closest(".col"
 $("board").addEventListener("dragleave",function(e){var c=e.target.closest(".col");if(c)c.classList.remove("over")});
 $("board").addEventListener("drop",function(e){var c=e.target.closest(".col");if(c&&arrasta){e.preventDefault();c.classList.remove("over");mudaEtapa(arrasta,c.getAttribute("data-e"));arrasta=null}});
 setInterval(function(){if(S.sess&&!$("modal").classList.contains("on"))carregar()},60000);
+setInterval(function(){if(S.sess)barbara()},20000);
+$("fixo").addEventListener("click",function(){var id=this.getAttribute("data-id");if(id)abrir(id)});
 
 (function(){var s=carregaSess();if(s){S.sess=s;iniciar().catch(sair)}})();
 </script>
