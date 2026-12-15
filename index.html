@@ -38,6 +38,7 @@ header .btn{background:#ffffff22;padding:7px 11px}
 .card b{display:block}.card small{color:var(--mu);display:block;margin-top:2px}
 .tag{display:inline-block;font-size:11px;border-radius:99px;padding:1px 8px;margin-top:6px;margin-right:4px;background:#e0e7ff;color:var(--az2)}
 .tag.rd{background:#fee2e2;color:var(--rd)}.tag.am{background:#fef3c7;color:var(--am)}
+.tag.ok{background:#dcfce7;color:var(--ok)}.tag.doc{cursor:pointer;font-weight:600}
 .mv{float:right;border:0;background:#e0e7ff;color:var(--az2);border-radius:8px;padding:2px 8px;cursor:pointer}
 #modal{position:fixed;inset:0;background:#0008;display:none;align-items:flex-start;justify-content:center;overflow:auto;z-index:10;padding:14px}
 #modal.on{display:flex}
@@ -84,7 +85,7 @@ header .btn{background:#ffffff22;padding:7px 11px}
   <div class="stats" id="stats"></div>
   <div class="bar">
     <input id="busca" placeholder="Buscar por nome, telefone ou moto">
-    <select id="fret" style="max-width:190px"><option value="">Todos os leads</option><option value="ret">Retornos pendentes</option></select>
+    <select id="fret" style="max-width:190px"><option value="">Todos os leads</option><option value="ret">Retornos pendentes</option><option value="docp">Docs pendentes</option><option value="doce">Docs enviados</option></select>
   </div>
   <div class="board" id="board"></div>
 </div>
@@ -162,6 +163,8 @@ function filtrados(){
   var q=$("busca").value.toLowerCase().trim(),f=$("fret").value,agora=Date.now();
   return S.leads.filter(function(l){
     if(f==="ret"&&!(l.proximo_contato&&new Date(l.proximo_contato).getTime()<=agora+86400000&&!FINAIS[l.etapa]))return false;
+    if(f==="docp"&&l.docs!=="pendente")return false;
+    if(f==="doce"&&l.docs!=="enviado")return false;
     if(!q)return true;
     return ((l.nome||"")+" "+(l.telefone||"")+" "+(l.moto_interesse||"")).toLowerCase().indexOf(q)>-1;
   });
@@ -179,6 +182,8 @@ function desenha(){
     h+='<div class="col" data-e="'+e[0]+'"><h3>'+e[1]+' <i>'+items.length+'</i></h3>';
     items.forEach(function(l){
       var tags="";
+      if(l.docs==="enviado")tags+='<span class="tag ok doc" data-doc="'+l.id+'" title="Clique para marcar como pendente">✔ Docs enviados</span>';
+      else if(l.docs==="pendente")tags+='<span class="tag am doc" data-doc="'+l.id+'" title="Clique para marcar como enviados">⏳ Docs pendentes</span>';
       if(l.moto_interesse)tags+='<span class="tag">'+esc(l.moto_interesse)+'</span>';
       if(l.proximo_contato){var t=new Date(l.proximo_contato).getTime();
         if(t<=agora)tags+='<span class="tag rd">Retornar agora</span>';
@@ -193,6 +198,11 @@ function desenha(){
   $("board").innerHTML=h;
 }
 function acha(id){for(var i=0;i<S.leads.length;i++)if(S.leads[i].id===id)return S.leads[i];return null}
+function marcaDocs(id){
+  var l=acha(id);if(!l||!l.docs)return;
+  var antes=[l.docs,l.docs_manual];l.docs=l.docs==="enviado"?"pendente":"enviado";l.docs_manual=true;desenha();
+  api("leads?id=eq."+id,{method:"PATCH",body:{docs:l.docs,docs_manual:true}}).catch(function(e){l.docs=antes[0];l.docs_manual=antes[1];desenha();toast("Não salvou: "+e.message)});
+}
 function mudaEtapa(id,et){
   var l=acha(id);if(!l||l.etapa===et)return;
   var antiga=l.etapa;l.etapa=et;desenha();
@@ -328,6 +338,8 @@ $("busca").oninput=desenha;$("fret").onchange=desenha;
 $("modal").onclick=function(e){if(e.target===$("modal"))fechar()};
 $("sheet").addEventListener("input",function(e){if(e.target.id==="f_txt"&&S.aberto)atualizaWA()});
 $("board").onclick=function(e){
+  var dc=e.target.closest("[data-doc]");
+  if(dc){e.stopPropagation();marcaDocs(dc.getAttribute("data-doc"));return}
   var mv=e.target.closest("[data-mv]");
   if(mv){e.stopPropagation();var l=acha(mv.getAttribute("data-mv"));if(l&&PROX[l.etapa])mudaEtapa(l.id,PROX[l.etapa]);return}
   var c=e.target.closest(".card");if(c)abrir(c.getAttribute("data-id"));
