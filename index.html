@@ -39,6 +39,7 @@ header .btn{background:#ffffff22;padding:7px 11px}
 .tag{display:inline-block;font-size:11px;border-radius:99px;padding:1px 8px;margin-top:6px;margin-right:4px;background:#e0e7ff;color:var(--az2)}
 .tag.rd{background:#fee2e2;color:var(--rd)}.tag.am{background:#fef3c7;color:var(--am)}
 .tag.ok{background:#dcfce7;color:var(--ok)}.tag.doc{cursor:pointer;font-weight:600}
+.tag.int{cursor:pointer;font-weight:700}.tag.q{background:#fee2e2;color:#b91c1c}.tag.m{background:#ffedd5;color:#c2410c}.tag.f{background:#e0f2fe;color:#0369a1}
 .mv{float:right;border:0;background:#e0e7ff;color:var(--az2);border-radius:8px;padding:2px 8px;cursor:pointer}
 #modal{position:fixed;inset:0;background:#0008;display:none;align-items:flex-start;justify-content:center;overflow:auto;z-index:10;padding:14px}
 #modal.on{display:flex}
@@ -85,7 +86,7 @@ header .btn{background:#ffffff22;padding:7px 11px}
   <div class="stats" id="stats"></div>
   <div class="bar">
     <input id="busca" placeholder="Buscar por nome, telefone ou moto">
-    <select id="fret" style="max-width:190px"><option value="">Todos os leads</option><option value="ret">Retornos pendentes</option><option value="docp">Docs pendentes</option><option value="doce">Docs enviados</option></select>
+    <select id="fret" style="max-width:190px"><option value="">Todos os leads</option><option value="ret">Retornos pendentes</option><option value="docp">Docs pendentes</option><option value="doce">Docs enviados</option><option value="iq">🔥 Quentes</option><option value="im">🌤 Mornos</option><option value="if">❄️ Frios</option></select>
   </div>
   <div class="board" id="board"></div>
 </div>
@@ -165,6 +166,9 @@ function filtrados(){
     if(f==="ret"&&!(l.proximo_contato&&new Date(l.proximo_contato).getTime()<=agora+86400000&&!FINAIS[l.etapa]))return false;
     if(f==="docp"&&l.docs!=="pendente")return false;
     if(f==="doce"&&l.docs!=="enviado")return false;
+    if(f==="iq"&&l.interesse!=="quente")return false;
+    if(f==="im"&&l.interesse!=="morno")return false;
+    if(f==="if"&&l.interesse!=="frio")return false;
     if(!q)return true;
     return ((l.nome||"")+" "+(l.telefone||"")+" "+(l.moto_interesse||"")).toLowerCase().indexOf(q)>-1;
   });
@@ -178,10 +182,12 @@ function desenha(){
   $("stats").innerHTML=st;
   var h="";
   ETAPAS.forEach(function(e,i){
-    var items=ls.filter(function(l){return l.etapa===e[0]});
-    h+='<div class="col" data-e="'+e[0]+'"><h3>'+e[1]+' <i>'+items.length+'</i></h3>';
+    var items=ls.filter(function(l){return l.etapa===e[0]}).sort(function(a,b){return (INT_ORD[a.interesse]||9)-(INT_ORD[b.interesse]||9)});
+    var nq=items.filter(function(l){return l.interesse==="quente"}).length,nm=items.filter(function(l){return l.interesse==="morno"}).length,nf=items.filter(function(l){return l.interesse==="frio"}).length;
+    h+='<div class="col" data-e="'+e[0]+'"><h3>'+e[1]+' <i>'+items.length+'</i></h3>'+(nq+nm+nf?'<small style="display:block;margin:-4px 0 6px">🔥 '+nq+' · 🌤 '+nm+' · ❄️ '+nf+'</small>':'');
     items.forEach(function(l){
       var tags="";
+      if(INT[l.interesse])tags+='<span class="tag int '+INT[l.interesse][1]+'" data-int="'+l.id+'" title="Nível de interesse'+(l.interesse_manual?" (marcado à mão)":" (automático)")+'. Clique para trocar">'+INT[l.interesse][0]+'</span>';
       if(l.docs==="enviado")tags+='<span class="tag ok doc" data-doc="'+l.id+'" title="Clique para marcar como pendente">✔ Docs enviados</span>';
       else if(l.docs==="pendente")tags+='<span class="tag am doc" data-doc="'+l.id+'" title="Clique para marcar como enviados">⏳ Docs pendentes</span>';
       if(l.moto_interesse)tags+='<span class="tag">'+esc(l.moto_interesse)+'</span>';
@@ -202,6 +208,12 @@ function marcaDocs(id){
   var l=acha(id);if(!l||!l.docs)return;
   var antes=[l.docs,l.docs_manual];l.docs=l.docs==="enviado"?"pendente":"enviado";l.docs_manual=true;desenha();
   api("leads?id=eq."+id,{method:"PATCH",body:{docs:l.docs,docs_manual:true}}).catch(function(e){l.docs=antes[0];l.docs_manual=antes[1];desenha();toast("Não salvou: "+e.message)});
+}
+var INT={quente:["🔥 Quente","q"],morno:["🌤 Morno","m"],frio:["❄️ Frio","f"]},INT_ORD={quente:1,morno:2,frio:3};
+function marcaInteresse(id){
+  var l=acha(id);if(!l||!l.interesse)return;
+  var antes=[l.interesse,l.interesse_manual];l.interesse={quente:"morno",morno:"frio",frio:"quente"}[l.interesse];l.interesse_manual=true;desenha();
+  api("leads?id=eq."+id,{method:"PATCH",body:{interesse:l.interesse,interesse_manual:true}}).catch(function(e){l.interesse=antes[0];l.interesse_manual=antes[1];desenha();toast("Não salvou: "+e.message)});
 }
 function mudaEtapa(id,et){
   var l=acha(id);if(!l||l.etapa===et)return;
@@ -340,6 +352,8 @@ $("sheet").addEventListener("input",function(e){if(e.target.id==="f_txt"&&S.aber
 $("board").onclick=function(e){
   var dc=e.target.closest("[data-doc]");
   if(dc){e.stopPropagation();marcaDocs(dc.getAttribute("data-doc"));return}
+  var di=e.target.closest("[data-int]");
+  if(di){e.stopPropagation();marcaInteresse(di.getAttribute("data-int"));return}
   var mv=e.target.closest("[data-mv]");
   if(mv){e.stopPropagation();var l=acha(mv.getAttribute("data-mv"));if(l&&PROX[l.etapa])mudaEtapa(l.id,PROX[l.etapa]);return}
   var c=e.target.closest(".card");if(c)abrir(c.getAttribute("data-id"));
