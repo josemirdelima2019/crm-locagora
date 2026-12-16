@@ -257,6 +257,7 @@ function abrir(id){
    '<div><label>Trabalha com app?</label><select id="f_app">'+tri(l.trabalha_app)+'</select></div>'+
    '<div><label>CPF</label><input id="f_cpf" inputmode="numeric" value="'+esc(l.cpf)+'"></div>'+
    '<div><label>Vendedor</label><input id="f_vend" value="'+esc(l.vendedor)+'"></div></div>'+
+   '<div id="cpf_aviso"></div>'+
    '<label>Próximo contato (lembrete)</label><input id="f_prox" type="datetime-local" value="'+paraInput(l.proximo_contato)+'">'+
    '<label>Motivo (se perdido ou reprovado)</label><input id="f_perda" value="'+esc(l.motivo_perda)+'">'+
    '<label>Observações</label><textarea id="f_obs" rows="3">'+esc(l.observacoes)+'</textarea>'+
@@ -270,7 +271,34 @@ function abrir(id){
   }
   $("sheet").innerHTML=h;$("modal").classList.add("on");
   $("b_fechar").onclick=fechar;$("b_salvar").onclick=salvar;
+  $("f_cpf").oninput=function(){clearTimeout(checaCPF.t);checaCPF.t=setTimeout(checaCPF,400)};checaCPF();
   if(id){$("b_ficha").onclick=fichaRetirada;$("b_del").onclick=excluir;$("f_rap").onchange=pronta;$("b_wa").onclick=enviarWA;$("b_regr").onclick=regRecebida;carregaMsgs()}
+}
+
+/* ---------- aviso de CPF repetido / já verificado pela Barbara ---------- */
+function cpfValido(c){
+  if(!/^\d{11}$/.test(c)||/^(\d)\1{10}$/.test(c))return false;
+  for(var t=9;t<11;t++){var s=0;for(var i=0;i<t;i++)s+=+c[i]*(t+1-i);var d=(s*10)%11%10;if(d!==+c[t])return false}
+  return true;
+}
+function checaCPF(){
+  var box=$("cpf_aviso");if(!box)return;
+  var c=soDig($("f_cpf").value),aberto=S.aberto;
+  if(c.length!==11){box.innerHTML="";return}
+  if(!cpfValido(c)){box.innerHTML='<div class="err">⚠️ Este CPF é inválido (os dígitos não conferem).</div>';return}
+  var q1="leads?select=id,nome,etapa&cpf=eq."+c+(aberto?"&id=neq."+aberto:"");
+  Promise.all([api(q1),api("cpf_enviados?select=resultado,criado_em,respondido_em&cpf=eq."+c).catch(function(){return []})]).then(function(r){
+    if(soDig($("f_cpf").value)!==c||S.aberto!==aberto)return;
+    var outros=r[0]||[],env=(r[1]||[])[0],h="";
+    var verif=outros.filter(function(o){return o.etapa==="aprovado"||o.etapa==="reprovado"});
+    var res=env&&env.resultado?env.resultado:(verif[0]&&verif[0].etapa);
+    var dt=function(x){return x?new Date(x).toLocaleDateString("pt-BR"):""};
+    if(res)h+='<div class="err" style="font-weight:600">⚠️ Este CPF já foi verificado pela Barbara: '+(res==="aprovado"?"APROVADO ✅":"REPROVADO ❌")+(env&&env.respondido_em?" em "+dt(env.respondido_em):"")+'. Não precisa mandar de novo.</div>';
+    else if(env)h+='<div class="err">⏳ Este CPF já foi enviado para a Barbara'+(env.criado_em?" em "+dt(env.criado_em):"")+' e está aguardando resposta.</div>';
+    if(outros.length)h+='<div class="hint" style="margin-top:4px">Mesmo CPF em: '+outros.map(function(o){return '<a href="#" data-l="'+esc(o.id)+'">'+esc(o.nome||"lead sem nome")+'</a> ('+esc(nomeEtapa(o.etapa))+')'}).join(", ")+'</div>';
+    box.innerHTML=h;
+    box.querySelectorAll("a[data-l]").forEach(function(a){a.onclick=function(e){e.preventDefault();abrir(a.getAttribute("data-l"))}});
+  }).catch(function(){});
 }
 
 /* ---------- ficha de retirada (para colar no grupo do FRONT / ADM) ---------- */
