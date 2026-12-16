@@ -163,6 +163,8 @@ function barbara(){
     var h='<b>📌 Bábara ADM (aprovações)</b> <span class="tag am" style="margin-top:0">⏳ '+pend.length+' aguardando aprovação</span>';
     if(pend.length)h+='<div class="ln" style="white-space:normal"><small>'+pend.map(function(l){return esc(l.nome||fmtTel(l.telefone||""))}).join(" · ")+'</small></div>';
     ms.slice().reverse().forEach(function(m){h+='<div class="ln'+(m.direcao==="entrada"?" in":"")+'">'+(m.direcao==="entrada"?"Bárbara: ":"Você: ")+esc((m.texto||"").replace(/\s+/g," "))+' <small>· há '+quando(m.enviada_em)+'</small></div>'});
+    var ag=S.leads.filter(function(l){if(!l.proximo_contato||l.ignorar||FINAIS[l.etapa])return false;var t=new Date(l.proximo_contato).getTime();return t>Date.now()-6*3600000&&t<Date.now()+7*86400000}).sort(function(a,b){return new Date(a.proximo_contato)-new Date(b.proximo_contato)});
+    h+='<div class="ln" style="white-space:normal;margin-top:6px"><b>📅 Agendados: '+ag.length+'</b>'+(ag.length?' <small>'+ag.map(function(l){return '<span data-ag="'+l.id+'" style="text-decoration:underline">'+esc(l.nome||fmtTel(l.telefone||""))+' ('+dataBR(l.proximo_contato)+')</span>'}).join(" · ")+'</small>':'')+'</div>';
     var f=$("fixo");f.innerHTML=h;f.style.display="block";f.setAttribute("data-id",b.id);
     var ent=ms.filter(function(m){return m.direcao==="entrada"})[0],k=ent&&ent.enviada_em;
     if(ultBarb!==null&&k&&k!==ultBarb){f.classList.remove("novo");void f.offsetWidth;f.classList.add("novo");toast("Nova resposta da Bárbara")}
@@ -382,7 +384,7 @@ $("board").addEventListener("dragleave",function(e){var c=e.target.closest(".col
 $("board").addEventListener("drop",function(e){var c=e.target.closest(".col");if(c&&arrasta){e.preventDefault();c.classList.remove("over");mudaEtapa(arrasta,c.getAttribute("data-e"));arrasta=null}});
 setInterval(function(){if(S.sess&&!$("modal").classList.contains("on"))carregar()},60000);
 setInterval(function(){if(S.sess)barbara()},20000);
-$("fixo").addEventListener("click",function(){var id=this.getAttribute("data-id");if(id)abrir(id)});
+$("fixo").addEventListener("click",function(e){var a=e.target.closest("[data-ag]");var id=a?a.getAttribute("data-ag"):this.getAttribute("data-id");if(id)abrir(id)});
 
 (function(){var s=carregaSess();if(s){S.sess=s;iniciar().catch(sair)}})();
 </script>
