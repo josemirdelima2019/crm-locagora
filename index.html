@@ -159,7 +159,9 @@ var BARBARA_TEL="553199711856",ultBarb=null;
 function barbara(){
   var b=S.leads&&S.leads.filter(function(l){return l.telefone===BARBARA_TEL})[0];if(!b){$("fixo").style.display="none";return}
   api("mensagens?select=direcao,texto,enviada_em&lead_id=eq."+b.id+"&order=enviada_em.desc&limit=4").then(function(ms){
-    var h='<b>📌 Bábara ADM (aprovações)</b>';
+    var pend=S.leads.filter(function(l){return l.etapa==="pre_analise"&&!l.ignorar});
+    var h='<b>📌 Bábara ADM (aprovações)</b> <span class="tag am" style="margin-top:0">⏳ '+pend.length+' aguardando aprovação</span>';
+    if(pend.length)h+='<div class="ln" style="white-space:normal"><small>'+pend.map(function(l){return esc(l.nome||fmtTel(l.telefone||""))}).join(" · ")+'</small></div>';
     ms.slice().reverse().forEach(function(m){h+='<div class="ln'+(m.direcao==="entrada"?" in":"")+'">'+(m.direcao==="entrada"?"Bárbara: ":"Você: ")+esc((m.texto||"").replace(/\s+/g," "))+' <small>· há '+quando(m.enviada_em)+'</small></div>'});
     var f=$("fixo");f.innerHTML=h;f.style.display="block";f.setAttribute("data-id",b.id);
     var ent=ms.filter(function(m){return m.direcao==="entrada"})[0],k=ent&&ent.enviada_em;
