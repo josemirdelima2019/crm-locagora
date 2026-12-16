@@ -330,7 +330,7 @@ function excluir(){
 function carregaMsgs(){
   api("mensagens?lead_id=eq."+S.aberto+"&select=*&order=enviada_em.asc").then(function(ms){
     var b=$("msgs");if(!b)return;
-    b.innerHTML=ms.length?ms.map(function(m){return '<div class="m '+(m.direcao==="saida"?"s":"e")+'">'+esc(m.texto)+'<small>'+(m.direcao==="saida"?"Enviada":"Recebida")+' · '+dataBR(m.enviada_em)+'</small></div>'}).join(""):'<span class="hint">Nenhuma mensagem registrada ainda.</span>';
+    b.innerHTML=ms.length?ms.map(function(m){return '<div class="m '+(m.direcao==="saida"?"s":"e")+'">'+esc(m.texto)+'<small>'+(m.direcao==="saida"?(m.autor==="assistente"?"🤖 Assistente":"Enviada"):"Recebida")+' · '+dataBR(m.enviada_em)+'</small></div>'}).join(""):'<span class="hint">Nenhuma mensagem registrada ainda.</span>';
     b.scrollTop=b.scrollHeight;
   }).catch(function(e){if($("msgs"))$("msgs").textContent="Erro: "+e.message});
 }
