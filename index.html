@@ -209,6 +209,7 @@ function desenha(){
       if(INT[l.interesse])tags+='<span class="tag int '+INT[l.interesse][1]+'" data-int="'+l.id+'" title="Nível de interesse'+(l.interesse_manual?" (marcado à mão)":" (automático)")+'. Clique para trocar">'+INT[l.interesse][0]+'</span>';
       if(l.docs==="enviado")tags+='<span class="tag ok doc" data-doc="'+l.id+'" title="Clique para marcar como pendente">✔ Docs enviados</span>';
       else if(l.docs==="pendente")tags+='<span class="tag am doc" data-doc="'+l.id+'" title="Clique para marcar como enviados">⏳ Docs pendentes</span>';
+      if(l.standby)tags+='<span class="tag am" title="Sem mensagens automáticas">⏸ Stand-by</span>';
       if(l.moto_interesse)tags+='<span class="tag">'+esc(l.moto_interesse)+'</span>';
       if(l.proximo_contato){var t=new Date(l.proximo_contato).getTime();
         if(t<=agora)tags+='<span class="tag rd">Retornar agora</span>';
