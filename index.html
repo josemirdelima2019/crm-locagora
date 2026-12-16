@@ -33,6 +33,7 @@ header .btn{background:#ffffff22;padding:7px 11px}
 .col{background:#e8edf4;border-radius:14px;min-width:250px;width:250px;padding:8px}
 .col[data-e="reprovado"]{background:#fde8e8}
 .col.over{outline:2px dashed var(--az)}
+.agcol{background:#fdf1d6}
 .col h3{margin:4px 6px 8px;font-size:13px;display:flex;justify-content:space-between}
 .col h3 i{font-style:normal;background:#fff;border-radius:99px;padding:0 8px}
 .card{background:var(--card);border-radius:12px;padding:10px;margin-bottom:8px;box-shadow:0 1px 3px #0002;cursor:pointer}
@@ -199,11 +200,15 @@ function desenha(){
   st+='<div class="stat al"><b>'+venc+'</b><span>Retornos vencidos</span></div>';
   ETAPAS.forEach(function(e){st+='<div class="stat"><b>'+S.leads.filter(function(l){return l.etapa===e[0]}).length+'</b><span>'+e[1]+'</span></div>'});
   $("stats").innerHTML=st;
-  var h="";
-  ETAPAS.forEach(function(e,i){
-    var items=ls.filter(function(l){return l.etapa===e[0]}).sort(function(a,b){return (INT_ORD[a.interesse]||9)-(INT_ORD[b.interesse]||9)});
+  var h="",hoje=new Date();hoje.setHours(0,0,0,0);hoje=hoje.getTime();
+  var agend=ls.filter(function(l){return ehAgendado(l,hoje)}).sort(function(a,b){return new Date(a.proximo_contato)-new Date(b.proximo_contato)});
+  var noAg={};agend.forEach(function(l){noAg[l.id]=1});
+  var COLS=[["agendados","📅 Agendados"]].concat(ETAPAS);
+  COLS.forEach(function(e,i){
+    var ehAg=e[0]==="agendados";
+    var items=ehAg?agend:ls.filter(function(l){return l.etapa===e[0]&&!noAg[l.id]}).sort(function(a,b){return (INT_ORD[a.interesse]||9)-(INT_ORD[b.interesse]||9)});
     var nq=items.filter(function(l){return l.interesse==="quente"}).length,nm=items.filter(function(l){return l.interesse==="morno"}).length,nf=items.filter(function(l){return l.interesse==="frio"}).length;
-    h+='<div class="col" data-e="'+e[0]+'"><h3>'+e[1]+' <i>'+items.length+'</i></h3>'+(nq+nm+nf?'<small style="display:block;margin:-4px 0 6px">🔥 '+nq+' · 🌤 '+nm+' · ❄️ '+nf+'</small>':'');
+    h+='<div class="col'+(ehAg?' agcol':'')+'" data-e="'+e[0]+'"><h3>'+e[1]+' <i>'+items.length+'</i></h3>'+(ehAg?'<small style="display:block;margin:-4px 0 6px">Leads com retorno marcado de hoje em diante. Quando a data passar, o lead volta para a etapa dele.</small>':'')+(!ehAg&&nq+nm+nf?'<small style="display:block;margin:-4px 0 6px">🔥 '+nq+' · 🌤 '+nm+' · ❄️ '+nf+'</small>':'');
     items.forEach(function(l){
       var tags="";
       if(INT[l.interesse])tags+='<span class="tag int '+INT[l.interesse][1]+'" data-int="'+l.id+'" title="Nível de interesse'+(l.interesse_manual?" (marcado à mão)":" (automático)")+'. Clique para trocar">'+INT[l.interesse][0]+'</span>';
@@ -211,11 +216,12 @@ function desenha(){
       else if(l.docs==="pendente")tags+='<span class="tag am doc" data-doc="'+l.id+'" title="Clique para marcar como enviados">⏳ Docs pendentes</span>';
       if(l.standby)tags+='<span class="tag am" title="Sem mensagens automáticas">⏸ Stand-by</span>';
       if(l.moto_interesse)tags+='<span class="tag">'+esc(l.moto_interesse)+'</span>';
-      if(l.proximo_contato){var t=new Date(l.proximo_contato).getTime();
+      if(ehAg)tags+='<span class="tag am">📅 '+dataBR(l.proximo_contato)+'</span><span class="tag">'+esc(nomeEtapa(l.etapa))+'</span>';
+      else if(l.proximo_contato){var t=new Date(l.proximo_contato).getTime();
         if(t<=agora)tags+='<span class="tag rd">Retornar agora</span>';
         else if(t-agora<86400000)tags+='<span class="tag am">Retorno '+dataBR(l.proximo_contato)+'</span>';}
       h+='<div class="card" draggable="true" data-id="'+l.id+'">'+
-        (PROX[e[0]]?'<button class="mv" data-mv="'+l.id+'" title="Avançar etapa">→</button>':'')+
+        (PROX[l.etapa]?'<button class="mv" data-mv="'+l.id+'" title="Avançar etapa">→</button>':'')+
         '<b>'+esc(l.nome||"Sem nome")+'</b><small>'+(l.telefone?esc(fmtTel(l.telefone)):'<i>sem número ainda</i>')+'</small>'+
         '<small>'+esc(l.origem||"")+(l.ultima_mensagem_em?' · última msg há '+quando(l.ultima_mensagem_em):'')+'</small>'+tags+'</div>';
     });
@@ -223,6 +229,7 @@ function desenha(){
   });
   $("board").innerHTML=h;
 }
+function ehAgendado(l,hoje){if(!l.proximo_contato||FINAIS[l.etapa])return false;return new Date(l.proximo_contato).getTime()>=hoje}
 function acha(id){for(var i=0;i<S.leads.length;i++)if(S.leads[i].id===id)return S.leads[i];return null}
 function marcaDocs(id){
   var l=acha(id);if(!l||!l.docs)return;
@@ -408,9 +415,9 @@ $("board").onclick=function(e){
 };
 var arrasta=null;
 $("board").addEventListener("dragstart",function(e){var c=e.target.closest(".card");if(c){arrasta=c.getAttribute("data-id");try{e.dataTransfer.setData("text/plain",arrasta)}catch(x){}}});
-$("board").addEventListener("dragover",function(e){var c=e.target.closest(".col");if(c&&arrasta){e.preventDefault();c.classList.add("over")}});
+$("board").addEventListener("dragover",function(e){var c=e.target.closest(".col");if(c&&arrasta&&c.getAttribute("data-e")!=="agendados"){e.preventDefault();c.classList.add("over")}});
 $("board").addEventListener("dragleave",function(e){var c=e.target.closest(".col");if(c)c.classList.remove("over")});
-$("board").addEventListener("drop",function(e){var c=e.target.closest(".col");if(c&&arrasta){e.preventDefault();c.classList.remove("over");mudaEtapa(arrasta,c.getAttribute("data-e"));arrasta=null}});
+$("board").addEventListener("drop",function(e){var c=e.target.closest(".col");if(c&&arrasta){e.preventDefault();if(c.getAttribute("data-e")==="agendados"){c.classList.remove("over");arrasta=null;toast("Para agendar, abra o lead e preencha \"Próximo contato\".");return}c.classList.remove("over");mudaEtapa(arrasta,c.getAttribute("data-e"));arrasta=null}});
 setInterval(function(){if(S.sess&&!$("modal").classList.contains("on"))carregar()},60000);
 setInterval(function(){if(S.sess)barbara()},20000);
 $("fixo").addEventListener("click",function(e){var a=e.target.closest("[data-ag]");var id=a?a.getAttribute("data-ag"):this.getAttribute("data-id");if(id)abrir(id)});
