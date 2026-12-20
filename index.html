@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CRM Locagora</title>
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#1e3a8a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{--az:#1d4ed8;--az2:#1e3a8a;--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mu:#64748b;--bd:#e2e8f0;--ok:#16a34a;--rd:#dc2626;--am:#d97706}
 *{box-sizing:border-box}
@@ -25,23 +29,18 @@ header .btn{background:#ffffff22;padding:7px 11px}
 .bar{display:flex;gap:8px;padding:10px 14px;flex-wrap:wrap}
 .bar input{flex:1;min-width:150px}
 .stats{display:flex;gap:8px;padding:0 14px 6px;overflow-x:auto}
-#fixo{background:#fff7ed;border:2px solid #fb923c;border-radius:12px;padding:8px 12px;margin:8px 0;cursor:pointer}#fixo b{color:#c2410c}#fixo .ln{font-size:13px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fixo .ln.in{font-weight:700}#fixo.novo{animation:pisca 1.2s ease-in-out 4}@keyframes pisca{50%{background:#fed7aa}}
 .stat{background:#fff;border-radius:12px;padding:8px 14px;min-width:96px;border:1px solid var(--bd)}
 .stat b{display:block;font-size:20px}.stat span{font-size:11px;color:var(--mu)}
 .stat.al b{color:var(--rd)}
 .board{display:flex;gap:10px;padding:8px 14px 40px;overflow-x:auto;align-items:flex-start}
 .col{background:#e8edf4;border-radius:14px;min-width:250px;width:250px;padding:8px}
-.col[data-e="reprovado"]{background:#fde8e8}
 .col.over{outline:2px dashed var(--az)}
-.agcol{background:#fdf1d6}
 .col h3{margin:4px 6px 8px;font-size:13px;display:flex;justify-content:space-between}
 .col h3 i{font-style:normal;background:#fff;border-radius:99px;padding:0 8px}
 .card{background:var(--card);border-radius:12px;padding:10px;margin-bottom:8px;box-shadow:0 1px 3px #0002;cursor:pointer}
 .card b{display:block}.card small{color:var(--mu);display:block;margin-top:2px}
 .tag{display:inline-block;font-size:11px;border-radius:99px;padding:1px 8px;margin-top:6px;margin-right:4px;background:#e0e7ff;color:var(--az2)}
 .tag.rd{background:#fee2e2;color:var(--rd)}.tag.am{background:#fef3c7;color:var(--am)}
-.tag.ok{background:#dcfce7;color:var(--ok)}.tag.doc{cursor:pointer;font-weight:600}
-.tag.int{cursor:pointer;font-weight:700}.tag.q{background:#fee2e2;color:#b91c1c}.tag.m{background:#ffedd5;color:#c2410c}.tag.f{background:#e0f2fe;color:#0369a1}
 .mv{float:right;border:0;background:#e0e7ff;color:var(--az2);border-radius:8px;padding:2px 8px;cursor:pointer}
 #modal{position:fixed;inset:0;background:#0008;display:none;align-items:flex-start;justify-content:center;overflow:auto;z-index:10;padding:14px}
 #modal.on{display:flex}
@@ -56,16 +55,23 @@ header .btn{background:#ffffff22;padding:7px 11px}
 .hint{font-size:12px;color:var(--mu)}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:9px 16px;border-radius:99px;display:none;z-index:20}
 .hide{display:none!important}
+.sheet.lg{max-width:780px}
+.rp h3{margin:18px 0 6px;font-size:15px;border-bottom:1px solid var(--bd);padding-bottom:4px}
+.rp table{width:100%;border-collapse:collapse;font-size:13px}
+.rp td,.rp th{border-bottom:1px solid var(--bd);padding:5px 4px;text-align:left;vertical-align:top}
+.rp th{color:var(--mu);font-weight:600;font-size:12px}
+.rp .cab{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:10px 12px;margin:10px 0}
+.rp .dest{background:#ecfdf5;border:1px solid #bbf7d0;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px}
+.rp .aviso,.aviso{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:8px 12px;font-size:12px;color:#92400e;margin-top:10px}
+.rp .lead{border:1px solid var(--bd);border-radius:14px;padding:12px;margin-top:14px}
+.lk{background:none;border:0;color:var(--az);text-decoration:underline;cursor:pointer;padding:0}
+.mini{font-size:12px;color:var(--mu)}
+#printArea{display:none}
+.au{border:1px solid var(--bd);border-radius:14px;padding:12px;margin-top:12px}.au textarea{width:100%}
+.tag{display:inline-block;font-size:11px;border-radius:8px;padding:2px 7px;background:#eef2ff;color:#3730a3;margin-left:6px}
+#auto_n:not(:empty){background:#ef4444;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px}
+@media print{body.pr>*:not(#printArea){display:none!important}body.pr #printArea{display:block}body.pr{background:#fff}.rp .lead{break-inside:auto}.noprint{display:none!important}}
 </style>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1e3a8a">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="CRM Locagora">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js"));</script>
 </head>
 <body>
 
@@ -81,34 +87,34 @@ header .btn{background:#ffffff22;padding:7px 11px}
 <div id="app" class="hide">
   <header>
     <h1>CRM Locagora</h1>
+    <button class="btn" id="prova" title="Prova de atendimento por CPF">Prova</button>
+    <button class="btn" id="auto" title="Respostas automáticas e consultas da Bárbara">Automação <span id="auto_n"></span></button>
     <button class="btn" id="novo">+ Novo lead</button>
     <button class="btn" id="rec" title="Atualizar">↻</button>
     <button class="btn" id="sair">Sair</button>
   </header>
-  <div id="fixo" style="display:none"></div>
   <div class="stats" id="stats"></div>
   <div class="bar">
     <input id="busca" placeholder="Buscar por nome, telefone ou moto">
-    <select id="fret" style="max-width:190px"><option value="">Todos os leads</option><option value="ret">Retornos pendentes</option><option value="docp">Docs pendentes</option><option value="doce">Docs enviados</option><option value="iq">🔥 Quentes</option><option value="im">🌤 Mornos</option><option value="if">❄️ Frios</option></select>
+    <select id="fret" style="max-width:190px"><option value="">Todos os leads</option><option value="ret">Retornos pendentes</option></select>
   </div>
   <div class="board" id="board"></div>
 </div>
 
 <div id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toast"></div>
+<div id="printArea"></div>
 
 <script>
 var SB = "https://qimlornorftecsjxwynd.supabase.co";
 var KEY = "sb_publishable_xV8ycgStd6acocCrez0Dng_Fylj5iUN";
-var ETAPAS = [["novo","Novo lead"],["frio","❄️ Leads frios (sem número)"],["pre_analise","Pré-análise"],["documentos","Documentos"],["reprovado","Reprovado"],["aprovado","Aprovado"],["entregue","Entregue"],["perdido","Perdido"]];
+var ETAPAS = [["novo","Novo lead"],["pre_analise","Pré-análise"],["documentos","Documentos"],["aprovado","Aprovado"],["entregue","Entregue"],["perdido","Perdido"]];
 var ORIGENS = ["WhatsApp","Instagram","Catálogo","Indicação","Loja","Outro"];
 var S = {leads:[], rapidas:[], sess:null, aberto:null};
 
 function $(id){return document.getElementById(id)}
 function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function toast(t){var e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display="none"},2600)}
-var PROX={novo:"pre_analise",pre_analise:"documentos",documentos:"aprovado",aprovado:"entregue"};
-var FINAIS={perdido:1,entregue:1,reprovado:1};
 function nomeEtapa(k){for(var i=0;i<ETAPAS.length;i++)if(ETAPAS[i][0]===k)return ETAPAS[i][1];return k}
 function soDig(t){return String(t||"").replace(/\D/g,"")}
 function normTel(t){var d=soDig(t);if(d.length===10||d.length===11)d="55"+d;return d}
@@ -139,7 +145,8 @@ function api(path,opt){
     return fetch(SB+"/rest/v1/"+path,{method:opt.method||"GET",headers:h,body:opt.body?JSON.stringify(opt.body):undefined});
   }).then(function(r){
     if(r.status===204)return null;
-    return r.json().then(function(j){if(!r.ok){var e=new Error(j.message||"Erro");e.code=j.code;throw e}return j});
+    return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(x){}
+      if(!r.ok){var e=new Error((j&&(j.message||j.error))||("Erro "+r.status));e.code=j&&j.code;e.status=r.status;throw e}return j});
   });
 }
 
@@ -156,25 +163,9 @@ function iniciar(){
   $("login").classList.add("hide");$("app").classList.remove("hide");
   return carregar();
 }
-var BARBARA_TEL="553199711856",ultBarb=null;
-function barbara(){
-  var b=S.leads&&S.leads.filter(function(l){return l.telefone===BARBARA_TEL})[0];if(!b){$("fixo").style.display="none";return}
-  api("mensagens?select=direcao,texto,enviada_em&lead_id=eq."+b.id+"&order=enviada_em.desc&limit=4").then(function(ms){
-    var pend=S.leads.filter(function(l){return l.etapa==="pre_analise"&&!l.ignorar});
-    var h='<b>📌 Bábara ADM (aprovações)</b> <span class="tag am" style="margin-top:0">⏳ '+pend.length+' aguardando aprovação</span>';
-    if(pend.length)h+='<div class="ln" style="white-space:normal"><small>'+pend.map(function(l){return esc(l.nome||fmtTel(l.telefone||""))}).join(" · ")+'</small></div>';
-    ms.slice().reverse().forEach(function(m){h+='<div class="ln'+(m.direcao==="entrada"?" in":"")+'">'+(m.direcao==="entrada"?"Bárbara: ":"Você: ")+esc((m.texto||"").replace(/\s+/g," "))+' <small>· há '+quando(m.enviada_em)+'</small></div>'});
-    var ag=S.leads.filter(function(l){if(!l.proximo_contato||l.ignorar||FINAIS[l.etapa])return false;var t=new Date(l.proximo_contato).getTime();return t>Date.now()-6*3600000&&t<Date.now()+7*86400000}).sort(function(a,b){return new Date(a.proximo_contato)-new Date(b.proximo_contato)});
-    h+='<div class="ln" style="white-space:normal;margin-top:6px"><b>📅 Agendados: '+ag.length+'</b>'+(ag.length?' <small>'+ag.map(function(l){return '<span data-ag="'+l.id+'" style="text-decoration:underline">'+esc(l.nome||fmtTel(l.telefone||""))+' ('+dataBR(l.proximo_contato)+')</span>'}).join(" · ")+'</small>':'')+'</div>';
-    var f=$("fixo");f.innerHTML=h;f.style.display="block";f.setAttribute("data-id",b.id);
-    var ent=ms.filter(function(m){return m.direcao==="entrada"})[0],k=ent&&ent.enviada_em;
-    if(ultBarb!==null&&k&&k!==ultBarb){f.classList.remove("novo");void f.offsetWidth;f.classList.add("novo");toast("Nova resposta da Bárbara")}
-    ultBarb=k||"";
-  }).catch(function(){});
-}
 function carregar(){
   return Promise.all([api("leads?select=*&order=atualizado_em.desc&limit=1000"),api("respostas_rapidas?select=*&order=ordem.asc")])
-   .then(function(r){S.leads=r[0];S.rapidas=r[1];desenha();barbara()})
+   .then(function(r){S.leads=r[0];S.rapidas=r[1];desenha();contaPendencias()})
    .catch(function(e){if(/sess/i.test(e.message)||/JWT/i.test(e.message)){sair();toast("Sessão expirada. Entre de novo.")}else toast("Erro ao carregar: "+e.message)});
 }
 
@@ -182,46 +173,30 @@ function carregar(){
 function filtrados(){
   var q=$("busca").value.toLowerCase().trim(),f=$("fret").value,agora=Date.now();
   return S.leads.filter(function(l){
-    if(l.telefone===BARBARA_TEL||l.ignorar)return false;
-    if(f==="ret"&&!(l.proximo_contato&&new Date(l.proximo_contato).getTime()<=agora+86400000&&!FINAIS[l.etapa]))return false;
-    if(f==="docp"&&l.docs!=="pendente")return false;
-    if(f==="doce"&&l.docs!=="enviado")return false;
-    if(f==="iq"&&l.interesse!=="quente")return false;
-    if(f==="im"&&l.interesse!=="morno")return false;
-    if(f==="if"&&l.interesse!=="frio")return false;
+    if(f==="ret"&&!(l.proximo_contato&&new Date(l.proximo_contato).getTime()<=agora+86400000&&l.etapa!=="perdido"&&l.etapa!=="entregue"))return false;
     if(!q)return true;
     return ((l.nome||"")+" "+(l.telefone||"")+" "+(l.moto_interesse||"")).toLowerCase().indexOf(q)>-1;
   });
 }
 function desenha(){
   var ls=filtrados(),agora=Date.now(),venc=0;
-  S.leads.forEach(function(l){if(l.proximo_contato&&new Date(l.proximo_contato).getTime()<=agora&&!FINAIS[l.etapa])venc++});
+  S.leads.forEach(function(l){if(l.proximo_contato&&new Date(l.proximo_contato).getTime()<=agora&&l.etapa!=="perdido"&&l.etapa!=="entregue")venc++});
   var st='<div class="stat"><b>'+S.leads.length+'</b><span>Total de leads</span></div>';
   st+='<div class="stat al"><b>'+venc+'</b><span>Retornos vencidos</span></div>';
   ETAPAS.forEach(function(e){st+='<div class="stat"><b>'+S.leads.filter(function(l){return l.etapa===e[0]}).length+'</b><span>'+e[1]+'</span></div>'});
   $("stats").innerHTML=st;
-  var h="",hoje=new Date();hoje.setHours(0,0,0,0);hoje=hoje.getTime();
-  var agend=ls.filter(function(l){return ehAgendado(l,hoje)}).sort(function(a,b){return new Date(a.proximo_contato)-new Date(b.proximo_contato)});
-  var noAg={};agend.forEach(function(l){noAg[l.id]=1});
-  var COLS=[["agendados","📅 Agendados"]].concat(ETAPAS);
-  COLS.forEach(function(e,i){
-    var ehAg=e[0]==="agendados";
-    var items=ehAg?agend:ls.filter(function(l){return l.etapa===e[0]&&!noAg[l.id]}).sort(function(a,b){return (INT_ORD[a.interesse]||9)-(INT_ORD[b.interesse]||9)});
-    var nq=items.filter(function(l){return l.interesse==="quente"}).length,nm=items.filter(function(l){return l.interesse==="morno"}).length,nf=items.filter(function(l){return l.interesse==="frio"}).length;
-    h+='<div class="col'+(ehAg?' agcol':'')+'" data-e="'+e[0]+'"><h3>'+e[1]+' <i>'+items.length+'</i></h3>'+(ehAg?'<small style="display:block;margin:-4px 0 6px">Leads com retorno marcado de hoje em diante. Quando a data passar, o lead volta para a etapa dele.</small>':'')+(!ehAg&&nq+nm+nf?'<small style="display:block;margin:-4px 0 6px">🔥 '+nq+' · 🌤 '+nm+' · ❄️ '+nf+'</small>':'');
+  var h="";
+  ETAPAS.forEach(function(e,i){
+    var items=ls.filter(function(l){return l.etapa===e[0]});
+    h+='<div class="col" data-e="'+e[0]+'"><h3>'+e[1]+' <i>'+items.length+'</i></h3>';
     items.forEach(function(l){
       var tags="";
-      if(INT[l.interesse])tags+='<span class="tag int '+INT[l.interesse][1]+'" data-int="'+l.id+'" title="Nível de interesse'+(l.interesse_manual?" (marcado à mão)":" (automático)")+'. Clique para trocar">'+INT[l.interesse][0]+'</span>';
-      if(l.docs==="enviado")tags+='<span class="tag ok doc" data-doc="'+l.id+'" title="Clique para marcar como pendente">✔ Docs enviados</span>';
-      else if(l.docs==="pendente")tags+='<span class="tag am doc" data-doc="'+l.id+'" title="Clique para marcar como enviados">⏳ Docs pendentes</span>';
-      if(l.standby)tags+='<span class="tag am" title="Sem mensagens automáticas">⏸ Stand-by</span>';
       if(l.moto_interesse)tags+='<span class="tag">'+esc(l.moto_interesse)+'</span>';
-      if(ehAg)tags+='<span class="tag am">📅 '+dataBR(l.proximo_contato)+'</span><span class="tag">'+esc(nomeEtapa(l.etapa))+'</span>';
-      else if(l.proximo_contato){var t=new Date(l.proximo_contato).getTime();
+      if(l.proximo_contato){var t=new Date(l.proximo_contato).getTime();
         if(t<=agora)tags+='<span class="tag rd">Retornar agora</span>';
         else if(t-agora<86400000)tags+='<span class="tag am">Retorno '+dataBR(l.proximo_contato)+'</span>';}
       h+='<div class="card" draggable="true" data-id="'+l.id+'">'+
-        (PROX[l.etapa]?'<button class="mv" data-mv="'+l.id+'" title="Avançar etapa">→</button>':'')+
+        (i<4?'<button class="mv" data-mv="'+l.id+'" title="Avançar etapa">→</button>':'')+
         '<b>'+esc(l.nome||"Sem nome")+'</b><small>'+(l.telefone?esc(fmtTel(l.telefone)):'<i>sem número ainda</i>')+'</small>'+
         '<small>'+esc(l.origem||"")+(l.ultima_mensagem_em?' · última msg há '+quando(l.ultima_mensagem_em):'')+'</small>'+tags+'</div>';
     });
@@ -229,19 +204,7 @@ function desenha(){
   });
   $("board").innerHTML=h;
 }
-function ehAgendado(l,hoje){if(!l.proximo_contato||FINAIS[l.etapa])return false;return new Date(l.proximo_contato).getTime()>=hoje}
-function acha(id){for(var i=0;i<S.leads.length;i++)if(S.leads[i].id===id)return S.leads[i];return null}
-function marcaDocs(id){
-  var l=acha(id);if(!l||!l.docs)return;
-  var antes=[l.docs,l.docs_manual];l.docs=l.docs==="enviado"?"pendente":"enviado";l.docs_manual=true;desenha();
-  api("leads?id=eq."+id,{method:"PATCH",body:{docs:l.docs,docs_manual:true}}).catch(function(e){l.docs=antes[0];l.docs_manual=antes[1];desenha();toast("Não salvou: "+e.message)});
-}
-var INT={quente:["🔥 Quente","q"],morno:["🌤 Morno","m"],frio:["❄️ Frio","f"]},INT_ORD={quente:1,morno:2,frio:3};
-function marcaInteresse(id){
-  var l=acha(id);if(!l||!l.interesse)return;
-  var antes=[l.interesse,l.interesse_manual];l.interesse={quente:"morno",morno:"frio",frio:"quente"}[l.interesse];l.interesse_manual=true;desenha();
-  api("leads?id=eq."+id,{method:"PATCH",body:{interesse:l.interesse,interesse_manual:true}}).catch(function(e){l.interesse=antes[0];l.interesse_manual=antes[1];desenha();toast("Não salvou: "+e.message)});
-}
+function acha(id){for(var i=0;i<S.leads.length;i++)if(String(S.leads[i].id)===String(id))return S.leads[i];return null}
 function mudaEtapa(id,et){
   var l=acha(id);if(!l||l.etapa===et)return;
   var antiga=l.etapa;l.etapa=et;desenha();
@@ -264,11 +227,11 @@ function abrir(id){
    '<div><label>Trabalha com app?</label><select id="f_app">'+tri(l.trabalha_app)+'</select></div>'+
    '<div><label>CPF</label><input id="f_cpf" inputmode="numeric" value="'+esc(l.cpf)+'"></div>'+
    '<div><label>Vendedor</label><input id="f_vend" value="'+esc(l.vendedor)+'"></div></div>'+
-   '<div id="cpf_aviso"></div>'+
    '<label>Próximo contato (lembrete)</label><input id="f_prox" type="datetime-local" value="'+paraInput(l.proximo_contato)+'">'+
-   '<label>Motivo (se perdido ou reprovado)</label><input id="f_perda" value="'+esc(l.motivo_perda)+'">'+
+   '<label>Motivo da perda (se perdido)</label><input id="f_perda" value="'+esc(l.motivo_perda)+'">'+
    '<label>Observações</label><textarea id="f_obs" rows="3">'+esc(l.observacoes)+'</textarea>'+
-   '<div class="row"><button class="btn ok" id="b_salvar">Salvar</button><button class="btn sec" id="b_fechar">Fechar</button>'+(id?'<button class="btn sec" id="b_ficha">Gerar ficha de retirada</button><button class="btn rd" id="b_del" style="margin-left:auto">Excluir</button>':'')+'</div><div class="err" id="m_err"></div><div id="ficha"></div>';
+   (("automacao_pausada" in l)?'<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="f_pausa" style="width:auto"'+(l.automacao_pausada?' checked':'')+'> Não responder este cliente automaticamente</label>':'')+
+   '<div class="row"><button class="btn ok" id="b_salvar">Salvar</button><button class="btn sec" id="b_fechar">Fechar</button>'+(id?'<button class="btn sec" id="b_ficha">Gerar ficha de retirada</button><button class="btn sec" id="b_prv">Prova de atendimento</button><button class="btn rd" id="b_del" style="margin-left:auto">Excluir</button>':'')+'</div><div class="err" id="m_err"></div><div id="ficha"></div>';
   if(id){
     h+='<hr style="border:0;border-top:1px solid var(--bd);margin:14px 0"><h3 style="margin:0 0 6px">Conversa</h3><div class="msgs" id="msgs">Carregando…</div>'+
      '<label>Mensagem pronta</label><select id="f_rap"><option value="">Escolher…</option>'+S.rapidas.map(function(r,i){return '<option value="'+i+'">'+esc(r.titulo)+'</option>'}).join("")+'</select>'+
@@ -276,36 +239,19 @@ function abrir(id){
      '<div class="row"><a class="btn ok" id="b_wa" target="_blank" rel="noopener" style="text-decoration:none">Abrir no WhatsApp</a><button class="btn sec" id="b_regr">Registrar mensagem recebida</button></div>'+
      '<div class="hint" style="margin-top:6px">Ao abrir o WhatsApp, a mensagem enviada fica registrada no histórico. As mensagens que os clientes mandam para o WhatsApp da loja entram sozinhas.</div>';
   }
-  $("sheet").innerHTML=h;$("modal").classList.add("on");
+  if(id){
+    h+='<hr style="border:0;border-top:1px solid var(--bd);margin:14px 0"><h3 style="margin:0 0 6px">Agendamentos com o cliente</h3><div id="ags" class="mini">Carregando…</div>'+
+     '<div class="g2"><div><label>Data e hora combinadas</label><input id="f_agq" type="datetime-local"></div><div><label>O que foi combinado</label><input id="f_agd" placeholder="Ex.: vir à loja para retirada"></div></div>'+
+     '<div class="row"><button class="btn sec" id="b_ag">Registrar agendamento</button></div>'+
+     '<hr style="border:0;border-top:1px solid var(--bd);margin:14px 0"><h3 style="margin:0 0 6px">Documentos do cliente</h3><div id="docs" class="mini">Carregando…</div>'+
+     '<div class="g2"><div><label>Tipo</label><select id="f_dtipo"><option>CNH</option><option>RG</option><option>CPF</option><option>Comprovante de residência</option><option>Comprovante de renda</option><option>Print da conversa</option><option>Outro</option></select></div><div><label>Arquivo (foto ou PDF)</label><input id="f_doc" type="file" accept="image/*,application/pdf"></div></div>'+
+     '<div class="row"><button class="btn sec" id="b_doc">Enviar documento</button></div>'+
+     '<div class="hint" style="margin-top:6px">Cada agendamento e documento fica guardado com data, hora e quem registrou, e não pode ser apagado pela página.</div>';
+  }
+  $("sheet").className="sheet";$("sheet").innerHTML=h;$("modal").classList.add("on");
   $("b_fechar").onclick=fechar;$("b_salvar").onclick=salvar;
-  $("f_cpf").oninput=function(){clearTimeout(checaCPF.t);checaCPF.t=setTimeout(checaCPF,400)};checaCPF();
-  if(id){$("b_ficha").onclick=fichaRetirada;$("b_del").onclick=excluir;$("f_rap").onchange=pronta;$("b_wa").onclick=enviarWA;$("b_regr").onclick=regRecebida;carregaMsgs()}
-}
-
-/* ---------- aviso de CPF repetido / já verificado pela Barbara ---------- */
-function cpfValido(c){
-  if(!/^\d{11}$/.test(c)||/^(\d)\1{10}$/.test(c))return false;
-  for(var t=9;t<11;t++){var s=0;for(var i=0;i<t;i++)s+=+c[i]*(t+1-i);var d=(s*10)%11%10;if(d!==+c[t])return false}
-  return true;
-}
-function checaCPF(){
-  var box=$("cpf_aviso");if(!box)return;
-  var c=soDig($("f_cpf").value),aberto=S.aberto;
-  if(c.length!==11){box.innerHTML="";return}
-  if(!cpfValido(c)){box.innerHTML='<div class="err">⚠️ Este CPF é inválido (os dígitos não conferem).</div>';return}
-  var q1="leads?select=id,nome,etapa&cpf=eq."+c+(aberto?"&id=neq."+aberto:"");
-  Promise.all([api(q1),api("cpf_enviados?select=resultado,criado_em,respondido_em&cpf=eq."+c).catch(function(){return []})]).then(function(r){
-    if(soDig($("f_cpf").value)!==c||S.aberto!==aberto)return;
-    var outros=r[0]||[],env=(r[1]||[])[0],h="";
-    var verif=outros.filter(function(o){return o.etapa==="aprovado"||o.etapa==="reprovado"});
-    var res=env&&env.resultado?env.resultado:(verif[0]&&verif[0].etapa);
-    var dt=function(x){return x?new Date(x).toLocaleDateString("pt-BR"):""};
-    if(res)h+='<div class="err" style="font-weight:600">⚠️ Este CPF já foi verificado pela Barbara: '+(res==="aprovado"?"APROVADO ✅":"REPROVADO ❌")+(env&&env.respondido_em?" em "+dt(env.respondido_em):"")+'. Não precisa mandar de novo.</div>';
-    else if(env)h+='<div class="err">⏳ Este CPF já foi enviado para a Barbara'+(env.criado_em?" em "+dt(env.criado_em):"")+' e está aguardando resposta.</div>';
-    if(outros.length)h+='<div class="hint" style="margin-top:4px">Mesmo CPF em: '+outros.map(function(o){return '<a href="#" data-l="'+esc(o.id)+'">'+esc(o.nome||"lead sem nome")+'</a> ('+esc(nomeEtapa(o.etapa))+')'}).join(", ")+'</div>';
-    box.innerHTML=h;
-    box.querySelectorAll("a[data-l]").forEach(function(a){a.onclick=function(e){e.preventDefault();abrir(a.getAttribute("data-l"))}});
-  }).catch(function(){});
+  if(id){$("b_prv").onclick=function(){var l=acha(id);if(l)provaDeLeads([l],l.cpf?fmtCPF(l.cpf):fmtTel(l.telefone))};$("b_ag").onclick=registraAgenda;$("b_doc").onclick=enviarDoc;carregaAgendas();carregaDocs();
+    $("b_ficha").onclick=fichaRetirada;$("b_del").onclick=excluir;$("f_rap").onchange=pronta;$("b_wa").onclick=enviarWA;$("b_regr").onclick=regRecebida;carregaMsgs()}
 }
 
 /* ---------- ficha de retirada (para colar no grupo do FRONT / ADM) ---------- */
@@ -343,7 +289,7 @@ function fichaRetirada(){
   };
   $("ficha").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
-function fechar(){$("modal").classList.remove("on");S.aberto=null}
+function fechar(){$("modal").classList.remove("on");$("sheet").className="sheet";S.aberto=null}
 function tri(v){return v===""?null:v==="true"}
 function salvar(){
   var tel=normTel($("f_tel").value);
@@ -354,6 +300,7 @@ function salvar(){
     moto_interesse:$("f_moto").value.trim()||null,plano:$("f_plano").value.trim()||null,possui_cnh_a:tri($("f_cnh").value),
     trabalha_app:tri($("f_app").value),cpf:soDig($("f_cpf").value)||null,vendedor:$("f_vend").value.trim()||null,
     proximo_contato:deInput($("f_prox").value),motivo_perda:$("f_perda").value.trim()||null,observacoes:$("f_obs").value.trim()||null};
+  if($("f_pausa"))d.automacao_pausada=$("f_pausa").checked;
   $("b_salvar").disabled=true;
   var p=S.aberto?api("leads?id=eq."+S.aberto,{method:"PATCH",body:d,prefer:"return=representation"}):api("leads",{method:"POST",body:d,prefer:"return=representation"});
   p.then(function(r){
@@ -370,7 +317,7 @@ function excluir(){
 function carregaMsgs(){
   api("mensagens?lead_id=eq."+S.aberto+"&select=*&order=enviada_em.asc").then(function(ms){
     var b=$("msgs");if(!b)return;
-    b.innerHTML=ms.length?ms.map(function(m){return '<div class="m '+(m.direcao==="saida"?"s":"e")+'">'+esc(m.texto)+'<small>'+(m.direcao==="saida"?"Enviada":"Recebida")+' · '+dataBR(m.enviada_em)+'</small></div>'}).join(""):'<span class="hint">Nenhuma mensagem registrada ainda.</span>';
+    b.innerHTML=ms.length?ms.map(function(m){var u=midiaDe(m);return '<div class="m '+(m.direcao==="saida"?"s":"e")+'">'+esc(m.texto)+(u?' <a href="'+esc(u)+'" target="_blank" rel="noopener">[ver arquivo]</a>':'')+'<small>'+(m.direcao==="saida"?"Enviada":"Recebida")+' · '+dataBR(m.enviada_em)+'</small></div>'}).join(""):'<span class="hint">Nenhuma mensagem registrada ainda.</span>';
     b.scrollTop=b.scrollHeight;
   }).catch(function(e){if($("msgs"))$("msgs").textContent="Erro: "+e.message});
 }
@@ -398,31 +345,290 @@ function regRecebida(){
   registra("entrada",t).then(function(){$("f_txt").value=""}).catch(function(e){toast("Erro: "+e.message)});
 }
 
+/* ---------- prova de atendimento ---------- */
+var TZ="America/Fortaleza",BUCKET="documentos-leads";
+var NOMES_CAMPO={criado:"Lead criado no CRM",etapa:"Etapa",vendedor:"Vendedor",cpf:"CPF",telefone:"Telefone",nome:"Nome",proximo_contato:"Retorno marcado",excluido:"Lead excluído"};
+function dataHora(iso){if(!iso)return "—";var d=new Date(iso);if(isNaN(d))return esc(iso);return d.toLocaleString("pt-BR",{timeZone:TZ,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"})}
+function fmtCPF(c){var d=soDig(c);return d.length===11?d.slice(0,3)+"."+d.slice(3,6)+"."+d.slice(6,9)+"-"+d.slice(9):(c||"—")}
+function cpfValido(c){var d=soDig(c);if(d.length!==11||/^(\d)\1+$/.test(d))return false;for(var t=9;t<11;t++){var s=0;for(var i=0;i<t;i++)s+=+d[i]*(t+1-i);if(((s*10)%11)%10!==+d[t])return false}return true}
+function emailSess(){try{var p=S.sess.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");while(p.length%4)p+="=";return JSON.parse(atob(p)).email||""}catch(e){return ""}}
+function opcional(p){return api(p).catch(function(){return null})} /* null = recurso ainda não ativado no banco */
+function midiaDe(m){var ks=["midia_url","media_url","arquivo_url","anexo_url","url","midia","arquivo"];for(var i=0;i<ks.length;i++){var v=m[ks[i]];if(typeof v==="string"&&/^https?:\/\//.test(v))return v}return null}
+function valorHist(h,v){if(h.campo==="etapa")return nomeEtapa(v);if(h.campo==="proximo_contato")return v?dataHora(v):"(sem retorno)";if(h.campo==="cpf")return fmtCPF(v);if(h.campo==="telefone")return v?fmtTel(v):"—";return v==null||v===""?"—":v}
+
+function abrirProva(){
+  S.aberto=null;
+  $("sheet").className="sheet lg";
+  $("sheet").innerHTML='<h2>Prova de atendimento</h2><div class="hint">Digite o CPF do cliente (ou o telefone com DDD). Aparece desde quando ele é atendido, por quem, as conversas, os agendamentos e os documentos, tudo com data e hora.</div>'+
+   '<div class="row"><input id="p_q" inputmode="numeric" placeholder="CPF ou telefone" style="flex:1;min-width:180px"><button class="btn" id="p_go">Buscar</button><button class="btn sec" id="p_fechar">Fechar</button></div><div class="err" id="p_err"></div><div id="p_res"></div>';
+  $("modal").classList.add("on");
+  $("p_fechar").onclick=fechar;$("p_go").onclick=buscarProva;
+  $("p_q").onkeydown=function(e){if(e.key==="Enter")buscarProva()};
+  $("p_q").focus();
+}
+function buscarProva(){
+  var d=soDig($("p_q").value);$("p_err").textContent="";
+  if(d.length<10){$("p_err").textContent="Digite o CPF (11 números) ou o telefone com DDD.";return}
+  var cond=[];
+  if(d.length===11)cond.push("cpf.eq."+d,'cpf.eq."'+fmtCPF(d)+'"');
+  var tel=normTel(d);if(tel.length>=12&&tel.length<=13)cond.push("telefone.eq."+tel);
+  $("p_go").disabled=true;$("p_res").innerHTML='<div class="hint" style="margin-top:10px">Buscando…</div>';
+  Promise.all([api("leads?select=*&or=("+encodeURIComponent(cond.join(","))+")&order=atualizado_em.asc"),
+    opcional("historico_leads?campo=eq.excluido&de=ilike.*"+d+"*&order=em.asc")])
+   .then(function(r){
+     var rot=d.length===11&&cpfValido(d)?"CPF "+fmtCPF(d):(d.length===11?"CPF "+fmtCPF(d)+" / telefone "+fmtTel(d):"telefone "+fmtTel(d));
+     return provaDeLeads(r[0]||[],rot,r[1]||[]);
+   })
+   .catch(function(e){$("p_res").innerHTML="";$("p_err").textContent="Erro na busca: "+e.message})
+   .then(function(){if($("p_go"))$("p_go").disabled=false});
+}
+function provaDeLeads(leads,rotulo,excluidos){
+  excluidos=excluidos||[];
+  if(!$("p_res")){abrirProva();if(rotulo)$("p_q").value=rotulo.replace(/^\D+/,"")}
+  if(!leads.length&&!excluidos.length){$("p_res").innerHTML='<div class="aviso">Nenhum lead encontrado com '+esc(rotulo)+'. Confira os números ou procure pelo telefone.</div>';return Promise.resolve()}
+  $("p_res").innerHTML='<div class="hint" style="margin-top:10px">Montando o relatório…</div>';
+  return Promise.all(leads.map(function(l){var id=encodeURIComponent(l.id);
+    return Promise.all([api("mensagens?lead_id=eq."+id+"&select=*&order=enviada_em.asc").catch(function(){return []}),
+      opcional("historico_leads?lead_id=eq."+id+"&select=*&order=em.asc"),
+      opcional("agendamentos_leads?lead_id=eq."+id+"&select=*&order=criado_em.asc"),
+      opcional("documentos_leads?lead_id=eq."+id+"&select=*&order=enviado_em.asc")])
+     .then(function(r){return {l:l,msgs:r[0]||[],hist:r[1],ags:r[2],docs:r[3]}})
+  })).then(function(ds){
+    var rel=montaRelatorio(ds,rotulo,excluidos);S.rel=rel;
+    $("p_res").innerHTML='<div class="row noprint"><button class="btn ok" id="p_copia">Copiar</button><button class="btn sec" id="p_imp">Imprimir / salvar em PDF</button></div>'+
+      '<textarea id="p_txt" style="position:absolute;left:-9999px" aria-hidden="true"></textarea><div class="rp" id="relProva">'+rel.html+'</div>';
+    $("p_txt").value=rel.txt;
+    $("p_copia").onclick=function(){var ta=$("p_txt"),ok=function(){toast("Relatório copiado")};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value).then(ok).catch(function(){ta.select();document.execCommand("copy");ok()});else{ta.select();document.execCommand("copy");ok()}};
+    $("p_imp").onclick=imprimirProva;
+  });
+}
+function primeiroContato(x){
+  var c=[],l=x.l;
+  if(l.criado_em)c.push([l.criado_em,"data de cadastro do lead no CRM"]);
+  if(l.created_at)c.push([l.created_at,"data de cadastro do lead no CRM"]);
+  if(x.msgs.length)c.push([x.msgs[0].enviada_em,"primeira mensagem registrada"]);
+  (x.hist||[]).forEach(function(h){if(h.campo==="criado")c.push([h.em,"registro de criação no histórico"])});
+  c=c.filter(function(v){return v[0]&&!isNaN(new Date(v[0]))});
+  c.sort(function(a,b){return new Date(a[0])-new Date(b[0])});
+  return c[0]||null;
+}
+function montaRelatorio(ds,rotulo,excluidos){
+  var H=[],T=[],agora=new Date().toISOString(),quem=emailSess();
+  var faltou={hist:false,ags:false,docs:false};
+  H.push('<div class="cab"><b>PROVA DE ATENDIMENTO · Locagora João Pessoa</b><br><span class="mini">Busca: '+esc(rotulo)+' · Relatório gerado em '+dataHora(agora)+(quem?' por '+esc(quem):'')+' · horário de Fortaleza (UTC-3)</span></div>');
+  T.push("*PROVA DE ATENDIMENTO - Locagora João Pessoa*","Busca: "+rotulo,"Gerado em "+dataHora(agora)+(quem?" por "+quem:"")+" (horário de Fortaleza)","");
+  ds.forEach(function(x,n){
+    var l=x.l,pc=primeiroContato(x),criou=null;
+    (x.hist||[]).forEach(function(h){if(h.campo==="criado"&&!criou)criou=h});
+    if(x.hist===null)faltou.hist=true;if(x.ags===null)faltou.ags=true;if(x.docs===null)faltou.docs=true;
+    H.push('<div class="lead"><h2 style="margin:0">'+esc(l.nome||"Sem nome")+'</h2>');
+    H.push('<div class="dest">Primeiro contato: <b>'+(pc?dataHora(pc[0]):"sem data registrada")+'</b>'+(pc?' <span class="mini">('+esc(pc[1])+')</span>':'')+'<br>Consultor: <b>'+esc(l.vendedor||"não informado")+'</b>'+(criou&&criou.por?' <span class="mini">· lead registrado por '+esc(criou.por)+'</span>':'')+'</div>');
+    H.push('<table><tr><th>CPF</th><td>'+esc(fmtCPF(l.cpf))+'</td><th>Telefone</th><td>'+esc(l.telefone?fmtTel(l.telefone):"—")+'</td></tr>'+
+      '<tr><th>Etapa atual</th><td>'+esc(nomeEtapa(l.etapa))+'</td><th>Origem</th><td>'+esc(l.origem||"—")+'</td></tr>'+
+      '<tr><th>Moto</th><td>'+esc(l.moto_interesse||"—")+'</td><th>Plano</th><td>'+esc(l.plano||"—")+'</td></tr>'+
+      '<tr><th>Última mensagem</th><td>'+dataHora(l.ultima_mensagem_em)+'</td><th>Atualizado em</th><td>'+dataHora(l.atualizado_em)+'</td></tr></table>');
+    T.push("*"+(ds.length>1?(n+1)+". ":"")+(l.nome||"Sem nome")+"*",
+      "Primeiro contato: "+(pc?dataHora(pc[0])+" ("+pc[1]+")":"sem data registrada"),
+      "Consultor: "+(l.vendedor||"não informado")+(criou&&criou.por?" (lead registrado por "+criou.por+")":""),
+      "CPF: "+fmtCPF(l.cpf)+" · Telefone: "+(l.telefone?fmtTel(l.telefone):"—"),
+      "Etapa atual: "+nomeEtapa(l.etapa)+" · Origem: "+(l.origem||"—"),
+      "Moto: "+(l.moto_interesse||"—")+" · Plano: "+(l.plano||"—"));
+    if(l.motivo_perda){H.push('<p class="mini">Motivo da perda: '+esc(l.motivo_perda)+'</p>');T.push("Motivo da perda: "+l.motivo_perda)}
+    /* agendamentos */
+    var ag=(x.ags||[]).map(function(a){return {em:a.criado_em,quando:a.quando,desc:a.descricao,por:a.por}});
+    (x.hist||[]).forEach(function(h){if(h.campo==="proximo_contato"&&h.para)ag.push({em:h.em,quando:h.para,desc:"Retorno marcado no lead",por:h.por})});
+    ag.sort(function(a,b){return new Date(a.em)-new Date(b.em)});
+    H.push('<h3>Agendamentos ('+ag.length+')</h3>');T.push("","*Agendamentos*");
+    if(ag.length){H.push('<table><tr><th>Combinado para</th><th>O que foi combinado</th><th>Registrado em</th><th>Por</th></tr>'+ag.map(function(a){return '<tr><td>'+dataHora(a.quando)+'</td><td>'+esc(a.desc||"—")+'</td><td>'+dataHora(a.em)+'</td><td>'+esc(a.por||"—")+'</td></tr>'}).join("")+'</table>');
+      ag.forEach(function(a){T.push("- "+dataHora(a.quando)+": "+(a.desc||"—")+" (registrado em "+dataHora(a.em)+(a.por?" por "+a.por:"")+")")})}
+    else{H.push('<p class="mini">Nenhum agendamento registrado.</p>');T.push("Nenhum agendamento registrado.")}
+    /* documentos */
+    var dc=x.docs||[];
+    H.push('<h3>Documentos enviados pelo cliente ('+dc.length+')</h3>');T.push("","*Documentos*");
+    if(dc.length){H.push('<table><tr><th>Documento</th><th>Arquivo</th><th>Recebido em</th><th>Por</th></tr>'+dc.map(function(d){return '<tr><td>'+esc(d.descricao||"—")+'</td><td><button class="lk" data-doc="'+esc(d.caminho)+'">'+esc(d.nome)+'</button>'+(d.sha256?'<br><span class="mini">código do arquivo: '+esc(d.sha256.slice(0,16))+'</span>':'')+'</td><td>'+dataHora(d.enviado_em)+'</td><td>'+esc(d.por||"—")+'</td></tr>'}).join("")+'</table>');
+      dc.forEach(function(d){T.push("- "+(d.descricao||"Documento")+": "+d.nome+" (recebido em "+dataHora(d.enviado_em)+(d.por?" por "+d.por:"")+")")})}
+    else{H.push('<p class="mini">Nenhum documento anexado.</p>');T.push("Nenhum documento anexado.")}
+    /* histórico */
+    var hs=(x.hist||[]).filter(function(h){return h.campo!=="proximo_contato"});
+    H.push('<h3>Histórico de etapas e mudanças ('+hs.length+')</h3>');T.push("","*Histórico de etapas e mudanças*");
+    if(hs.length){H.push('<table><tr><th>Quando</th><th>O quê</th><th>Mudança</th><th>Por</th></tr>'+hs.map(function(h){var mud=h.campo==="criado"?esc(h.para||""):esc(valorHist(h,h.de))+' → '+esc(valorHist(h,h.para));return '<tr><td>'+dataHora(h.em)+'</td><td>'+esc(NOMES_CAMPO[h.campo]||h.campo)+'</td><td>'+mud+'</td><td>'+esc(h.por||"—")+'</td></tr>'}).join("")+'</table>');
+      hs.forEach(function(h){T.push("- "+dataHora(h.em)+" · "+(NOMES_CAMPO[h.campo]||h.campo)+(h.campo==="criado"?"":": "+valorHist(h,h.de)+" → "+valorHist(h,h.para))+(h.por?" ("+h.por+")":""))})}
+    else{H.push('<p class="mini">'+(x.hist===null?"Histórico de mudanças ainda não ativado.":"Nenhuma mudança registrada.")+'</p>');T.push(x.hist===null?"Histórico ainda não ativado.":"Nenhuma mudança registrada.")}
+    /* mensagens */
+    H.push('<h3>Conversa registrada ('+x.msgs.length+' mensagens)</h3>');T.push("","*Conversa registrada*");
+    if(x.msgs.length){H.push('<table><tr><th>Data e hora</th><th></th><th>Mensagem</th></tr>'+x.msgs.map(function(m){var u=midiaDe(m);return '<tr><td style="white-space:nowrap">'+dataHora(m.enviada_em)+'</td><td>'+(m.direcao==="saida"?"Enviada":"Recebida")+'</td><td style="white-space:pre-wrap">'+esc(m.texto||"")+(u?' <a href="'+esc(u)+'" target="_blank" rel="noopener">[arquivo]</a>':'')+'</td></tr>'}).join("")+'</table>');
+      x.msgs.forEach(function(m){T.push("["+dataHora(m.enviada_em)+"] "+(m.direcao==="saida"?"Enviada":"Recebida")+": "+(m.texto||"")+(midiaDe(m)?" [arquivo]":""))})}
+    else{H.push('<p class="mini">Nenhuma mensagem registrada.</p>');T.push("Nenhuma mensagem registrada.")}
+    if(l.observacoes){H.push('<h3>Observações</h3><p style="white-space:pre-wrap">'+esc(l.observacoes)+'</p>');T.push("","*Observações*",l.observacoes)}
+    H.push('</div>');T.push("","--------","");
+  });
+  if(excluidos.length){
+    H.push('<div class="lead"><h3 style="margin-top:0">Leads excluídos com esse número ('+excluidos.length+')</h3><table><tr><th>Excluído em</th><th>Dados do lead</th><th>Por</th></tr>'+excluidos.map(function(h){return '<tr><td>'+dataHora(h.em)+'</td><td>'+esc(h.de||"")+'</td><td>'+esc(h.por||"—")+'</td></tr>'}).join("")+'</table></div>');
+    T.push("*Leads excluídos com esse número*");excluidos.forEach(function(h){T.push("- "+dataHora(h.em)+": "+(h.de||"")+(h.por?" (excluído por "+h.por+")":""))});T.push("");
+  }
+  var av="Este relatório mostra só o que foi registrado no CRM Locagora. Conversas, documentos e agendamentos que não foram registrados antes não aparecem.";
+  if(faltou.hist||faltou.ags||faltou.docs)av+=" Partes ainda não ativadas no banco: "+[faltou.hist?"histórico de mudanças":"",faltou.ags?"agendamentos":"",faltou.docs?"documentos":""].filter(Boolean).join(", ")+".";
+  H.push('<div class="aviso">'+esc(av)+'</div>');T.push(av);
+  return {html:H.join(""),txt:T.join("\n")};
+}
+function imprimirProva(){
+  var r=$("relProva");if(!r)return;
+  $("printArea").innerHTML='<div class="rp" style="padding:10px">'+r.innerHTML+'</div>';
+  document.body.classList.add("pr");
+  setTimeout(function(){window.print()},50);
+}
+function storage(path,opt){
+  return garanteToken().then(function(){
+    var h={"apikey":KEY,"Authorization":"Bearer "+S.sess.access_token};for(var k in (opt.headers||{}))h[k]=opt.headers[k];
+    return fetch(SB+"/storage/v1/"+path,{method:opt.method||"GET",headers:h,body:opt.body});
+  }).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(x){}if(!r.ok)throw new Error((j&&(j.message||j.error))||("Erro "+r.status));return j})});
+}
+function abrirDoc(cam){
+  var w=window.open("","_blank");
+  storage("object/sign/"+BUCKET+"/"+cam.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expiresIn:3600})})
+   .then(function(j){var u=SB+"/storage/v1"+(j.signedURL||j.signedUrl);if(w)w.location=u;else location.href=u})
+   .catch(function(e){if(w)w.close();toast("Não abriu: "+e.message)});
+}
+
+/* ---------- agendamentos e documentos no lead ---------- */
+function carregaAgendas(){
+  var id=S.aberto;
+  opcional("agendamentos_leads?lead_id=eq."+encodeURIComponent(id)+"&select=*&order=quando.asc").then(function(a){
+    var b=$("ags");if(!b||S.aberto!==id)return;
+    if(a===null){b.innerHTML='<span class="aviso" style="display:block">Agendamentos ainda não ativados. Rode o arquivo SQL no Supabase.</span>';return}
+    b.innerHTML=a.length?a.map(function(x){return '<div>• <b>'+dataHora(x.quando)+'</b>: '+esc(x.descricao||"")+' <span class="mini">(registrado em '+dataHora(x.criado_em)+')</span></div>'}).join(""):"Nenhum agendamento registrado ainda.";
+  });
+}
+function registraAgenda(){
+  var q=$("f_agq").value,t=$("f_agd").value.trim(),l=acha(S.aberto);
+  if(!q){toast("Escolha a data e a hora combinadas");return}
+  var iso=deInput(q);$("b_ag").disabled=true;
+  api("agendamentos_leads",{method:"POST",body:{lead_id:String(l.id),quando:iso,descricao:t||null}})
+   .then(function(){
+     $("f_agq").value="";$("f_agd").value="";toast("Agendamento registrado");carregaAgendas();
+     if(new Date(iso).getTime()>Date.now()&&(!l.proximo_contato||new Date(l.proximo_contato).getTime()<Date.now()||new Date(iso)<new Date(l.proximo_contato))){
+       $("f_prox").value=paraInput(iso);
+       return api("leads?id=eq."+l.id,{method:"PATCH",body:{proximo_contato:iso},prefer:"return=representation"}).then(function(r){if(r&&r[0]){for(var i=0;i<S.leads.length;i++)if(S.leads[i].id===l.id)S.leads[i]=r[0];desenha()}});
+     }
+   })
+   .catch(function(e){toast(e.status===404||/relation|schema cache/i.test(e.message)?"Ative os agendamentos com o SQL primeiro":"Erro: "+e.message)})
+   .then(function(){if($("b_ag"))$("b_ag").disabled=false});
+}
+function carregaDocs(){
+  var id=S.aberto;
+  opcional("documentos_leads?lead_id=eq."+encodeURIComponent(id)+"&select=*&order=enviado_em.asc").then(function(d){
+    var b=$("docs");if(!b||S.aberto!==id)return;
+    if(d===null){b.innerHTML='<span class="aviso" style="display:block">Documentos ainda não ativados. Rode o arquivo SQL no Supabase.</span>';return}
+    b.innerHTML=d.length?d.map(function(x){return '<div>• '+esc(x.descricao||"Documento")+': <button class="lk" data-doc="'+esc(x.caminho)+'">'+esc(x.nome)+'</button> <span class="mini">(recebido em '+dataHora(x.enviado_em)+')</span></div>'}).join(""):"Nenhum documento anexado ainda.";
+  });
+}
+function hashArquivo(f){
+  if(!(window.crypto&&crypto.subtle&&f.arrayBuffer))return Promise.resolve(null);
+  return f.arrayBuffer().then(function(b){return crypto.subtle.digest("SHA-256",b)}).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2)}).join("")}).catch(function(){return null});
+}
+function enviarDoc(){
+  var f=$("f_doc").files[0],l=acha(S.aberto);
+  if(!f){toast("Escolha o arquivo primeiro");return}
+  if(f.size>20*1024*1024){toast("Arquivo maior que 20 MB");return}
+  var cam=l.id+"/"+Date.now()+"-"+(f.name.normalize?f.name.normalize("NFD").replace(/[\u0300-\u036f]/g,""):f.name).replace(/[^\w.\-]+/g,"_");
+  var tipo=$("f_dtipo").value;$("b_doc").disabled=true;toast("Enviando…");
+  hashArquivo(f).then(function(h){
+    return storage("object/"+BUCKET+"/"+cam.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{"Content-Type":f.type||"application/octet-stream","x-upsert":"false"},body:f})
+     .then(function(){return api("documentos_leads",{method:"POST",body:{lead_id:String(l.id),nome:f.name,caminho:cam,tipo:f.type||null,tamanho:f.size,sha256:h,descricao:tipo}})});
+  }).then(function(){$("f_doc").value="";toast("Documento guardado");carregaDocs()})
+   .catch(function(e){toast(/bucket/i.test(e.message)||e.status===404?"Ative os documentos com o SQL primeiro":"Não enviou: "+e.message)})
+   .then(function(){if($("b_doc"))$("b_doc").disabled=false});
+}
+$("sheet").addEventListener("click",function(e){var b=e.target.closest("[data-doc]");if(b){e.preventDefault();abrirDoc(b.getAttribute("data-doc"))}});
+
+/* ---------- automação: respostas automáticas e consultas da Bárbara ---------- */
+var PRECO_IA={entrada:0.10,saida:0.50}; /* Claude Haiku 5.5, US$ por milhão de tokens (preço oficial lido em 19/12/2026) */
+var NOME_TIPO={boas_vindas:"Boas-vindas",docs_recebidos:"Documentos recebidos",aprovado:"Aprovado",reprovado:"Não aprovado",ia:"Resposta da IA"};
+function fmtCPF2(c){var d=soDig(c);return d.length===11?d.slice(0,3)+"."+d.slice(3,6)+"."+d.slice(6,9)+"-"+d.slice(9):c}
+function nomeLead(id){var l=acha(id);return l?(l.nome||fmtTel(l.telefone)||"Lead"):"Lead"}
+function contaPendencias(){
+  Promise.all([opcional("consultas_credito?status=eq.pendente&select=id"),opcional("respostas_automaticas?status=in.(rascunho,erro)&select=id")])
+   .then(function(r){var n=(r[0]||[]).length+(r[1]||[]).length;$("auto_n").textContent=n?String(n):""}).catch(function(){});
+}
+function chamaAtendente(){
+  return garanteToken().then(function(){return fetch(SB+"/functions/v1/atendente",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+S.sess.access_token,"Content-Type":"application/json"},body:'{"origem":"crm"}'})}).catch(function(){});
+}
+function abrirAutomacao(){
+  S.aberto=null;$("sheet").className="sheet lg";
+  $("sheet").innerHTML='<h2>Automação</h2><div id="au_corpo"><span class="hint">Carregando…</span></div><div class="row"><button class="btn sec" id="au_fechar">Fechar</button></div>';
+  $("modal").classList.add("on");$("au_fechar").onclick=fechar;
+  var mes=new Date();mes.setDate(1);mes.setHours(0,0,0,0);
+  Promise.all([opcional("automacao_config?id=eq.1&select=*"),opcional("consultas_credito?status=eq.pendente&select=*&order=pedida_em.asc"),
+    opcional("respostas_automaticas?status=in.(rascunho,erro)&select=*&order=criada_em.asc"),
+    opcional("respostas_automaticas?criada_em=gte."+encodeURIComponent(mes.toISOString())+"&select=tokens_entrada,tokens_saida,status")])
+  .then(function(r){
+    var c=r[0]&&r[0][0];
+    if(!c){$("au_corpo").innerHTML='<span class="aviso" style="display:block">Automação ainda não ativada. Rode o arquivo 01-ativar-automacao.sql no Supabase.</span>';return}
+    var cons=r[1]||[],rasc=r[2]||[],mesL=r[3]||[],te=0,ts=0,env=0;
+    mesL.forEach(function(x){te+=x.tokens_entrada||0;ts+=x.tokens_saida||0;if(x.status==="enviada")env++});
+    var custo=(te*PRECO_IA.entrada+ts*PRECO_IA.saida)/1e6;
+    var H=[];
+    H.push('<div class="au"><b>Modo</b><div class="row"><select id="au_modo" style="max-width:260px">'+
+      [["desligado","Desligado"],["rascunho","Rascunho: a equipe aprova antes de enviar"],["automatico","Automático: envia sozinho"]].map(function(o){return '<option value="'+o[0]+'"'+(c.modo===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join("")+
+      '</select><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="au_ia" style="width:auto"'+(c.usar_ia?' checked':'')+'> Usar IA para dúvidas</label><button class="btn" id="au_salva_modo">Salvar</button></div>'+
+      '<div class="mini">Este mês: '+env+' respostas enviadas · IA gastou cerca de US$ '+custo.toFixed(2)+'. Reprovação sempre fica como rascunho.</div></div>');
+    H.push('<div class="au"><b>Consultas para a Bárbara ('+cons.length+')</b>'+(cons.length?'':'<div class="mini">Nenhuma esperando.</div>')+
+      cons.map(function(k){return '<div class="lead" style="margin-top:8px"><b>'+esc(nomeLead(k.lead_id))+'</b> · CPF '+esc(fmtCPF2(k.cpf))+
+        (k.ja_consultado_antes?'<span class="tag">Já consultado: '+esc(k.ja_consultado_antes)+'</span>':'')+
+        '<div class="mini">Pedida em '+dataBR(k.pedida_em)+'</div><input id="au_obs_'+k.id+'" placeholder="Observação interna (não vai para o cliente)">'+
+        '<div class="row"><button class="btn ok" data-cons="'+k.id+'" data-st="aprovado">Aprovado</button><button class="btn rd" data-cons="'+k.id+'" data-st="reprovado">Reprovado</button></div></div>'}).join("")+'</div>');
+    H.push('<div class="au"><b>Respostas esperando você ('+rasc.length+')</b>'+(rasc.length?'':'<div class="mini">Nada esperando.</div>')+
+      rasc.map(function(m){return '<div class="lead" style="margin-top:8px"><b>'+esc(nomeLead(m.lead_id))+'</b><span class="tag">'+esc(NOME_TIPO[m.tipo]||m.tipo)+'</span>'+
+        (m.motivo?'<div class="mini">'+esc(m.motivo)+'</div>':'')+'<textarea id="au_txt_'+m.id+'" rows="3">'+esc(m.texto)+'</textarea>'+
+        '<div class="row"><button class="btn ok" data-env="'+m.id+'">Enviar</button><button class="btn sec" data-desc="'+m.id+'">Descartar</button><button class="btn sec" data-lead="'+esc(m.lead_id)+'">Abrir lead</button></div></div>'}).join("")+'</div>');
+    H.push('<div class="au"><b>O que a IA pode dizer</b><div class="mini">Só isto. Preço que não estiver aqui é barrado.</div><textarea id="au_base" rows="8">'+esc(c.base_conhecimento)+'</textarea>'+
+      '<b>Mensagens fixas</b>'+[["msg_boas_vindas","Boas-vindas"],["msg_docs_recebidos","Documentos recebidos"],["msg_aprovado","Aprovado"],["msg_reprovado","Não aprovado"]].map(function(f){return '<label>'+f[1]+'</label><textarea id="au_'+f[0]+'" rows="2">'+esc(c[f[0]])+'</textarea>'}).join("")+
+      '<div class="row"><button class="btn" id="au_salva_txt">Salvar textos</button></div></div>');
+    $("au_corpo").innerHTML=H.join("");
+    $("au_salva_modo").onclick=function(){
+      var novo=$("au_modo").value;
+      if(novo==="automatico"&&!confirm("No modo automático as mensagens de boas-vindas, documentos recebidos, aprovado e as respostas da IA vão direto para o cliente. Continuar?"))return;
+      api("automacao_config?id=eq.1",{method:"PATCH",body:{modo:novo,usar_ia:$("au_ia").checked}}).then(function(){toast("Modo salvo")}).catch(function(e){toast("Erro: "+e.message)})};
+    $("au_salva_txt").onclick=function(){var b={base_conhecimento:$("au_base").value};["msg_boas_vindas","msg_docs_recebidos","msg_aprovado","msg_reprovado"].forEach(function(f){b[f]=$("au_"+f).value});
+      api("automacao_config?id=eq.1",{method:"PATCH",body:b}).then(function(){toast("Textos salvos")}).catch(function(e){toast("Erro: "+e.message)})};
+  }).catch(function(e){$("au_corpo").innerHTML='<div class="err">'+esc(e.message)+'</div>'});
+}
+$("sheet").addEventListener("click",function(e){
+  var b=e.target.closest("[data-cons]");
+  if(b){var id=b.getAttribute("data-cons"),st=b.getAttribute("data-st");
+    if(!confirm(st==="aprovado"?"Confirmar APROVADO? O lead vai para a coluna Aprovado.":"Confirmar REPROVADO? O lead vai para Perdido e a mensagem fica como rascunho."))return;
+    api("consultas_credito?id=eq."+id,{method:"PATCH",body:{status:st,observacao:($("au_obs_"+id).value.trim()||null)}}).then(function(){toast("Registrado");return carregar()}).then(abrirAutomacao).catch(function(x){toast("Erro: "+x.message)});return}
+  b=e.target.closest("[data-env]");
+  if(b){var i=b.getAttribute("data-env"),t=$("au_txt_"+i).value.trim();if(!t){toast("Mensagem vazia");return}b.disabled=true;
+    api("respostas_automaticas?id=eq."+i,{method:"PATCH",body:{texto:t,status:"enviar"}}).then(chamaAtendente).then(function(){toast("Enviando pelo WhatsApp");abrirAutomacao();contaPendencias()}).catch(function(x){b.disabled=false;toast("Erro: "+x.message)});return}
+  b=e.target.closest("[data-desc]");
+  if(b){api("respostas_automaticas?id=eq."+b.getAttribute("data-desc"),{method:"PATCH",body:{status:"descartada"}}).then(function(){abrirAutomacao();contaPendencias()}).catch(function(x){toast("Erro: "+x.message)});return}
+  b=e.target.closest("[data-lead]");
+  if(b&&b.closest("#au_corpo")){abrir(b.getAttribute("data-lead"))}
+});
+
 /* ---------- eventos ---------- */
 $("go").onclick=entrar;$("pw").onkeydown=function(e){if(e.key==="Enter")entrar()};
-$("sair").onclick=sair;$("novo").onclick=function(){abrir(null)};$("rec").onclick=function(){carregar().then(function(){toast("Atualizado")})};
+$("sair").onclick=sair;$("prova").onclick=abrirProva;$("auto").onclick=abrirAutomacao;
+window.addEventListener("afterprint",function(){document.body.classList.remove("pr");$("printArea").innerHTML=""});$("novo").onclick=function(){abrir(null)};$("rec").onclick=function(){carregar().then(function(){toast("Atualizado")})};
 $("busca").oninput=desenha;$("fret").onchange=desenha;
 $("modal").onclick=function(e){if(e.target===$("modal"))fechar()};
 $("sheet").addEventListener("input",function(e){if(e.target.id==="f_txt"&&S.aberto)atualizaWA()});
 $("board").onclick=function(e){
-  var dc=e.target.closest("[data-doc]");
-  if(dc){e.stopPropagation();marcaDocs(dc.getAttribute("data-doc"));return}
-  var di=e.target.closest("[data-int]");
-  if(di){e.stopPropagation();marcaInteresse(di.getAttribute("data-int"));return}
   var mv=e.target.closest("[data-mv]");
-  if(mv){e.stopPropagation();var l=acha(mv.getAttribute("data-mv"));if(l&&PROX[l.etapa])mudaEtapa(l.id,PROX[l.etapa]);return}
+  if(mv){e.stopPropagation();var l=acha(mv.getAttribute("data-mv")),i=0;ETAPAS.forEach(function(x,k){if(x[0]===l.etapa)i=k});if(i<4)mudaEtapa(l.id,ETAPAS[i+1][0]);return}
   var c=e.target.closest(".card");if(c)abrir(c.getAttribute("data-id"));
 };
 var arrasta=null;
 $("board").addEventListener("dragstart",function(e){var c=e.target.closest(".card");if(c){arrasta=c.getAttribute("data-id");try{e.dataTransfer.setData("text/plain",arrasta)}catch(x){}}});
-$("board").addEventListener("dragover",function(e){var c=e.target.closest(".col");if(c&&arrasta&&c.getAttribute("data-e")!=="agendados"){e.preventDefault();c.classList.add("over")}});
+$("board").addEventListener("dragover",function(e){var c=e.target.closest(".col");if(c&&arrasta){e.preventDefault();c.classList.add("over")}});
 $("board").addEventListener("dragleave",function(e){var c=e.target.closest(".col");if(c)c.classList.remove("over")});
-$("board").addEventListener("drop",function(e){var c=e.target.closest(".col");if(c&&arrasta){e.preventDefault();if(c.getAttribute("data-e")==="agendados"){c.classList.remove("over");arrasta=null;toast("Para agendar, abra o lead e preencha \"Próximo contato\".");return}c.classList.remove("over");mudaEtapa(arrasta,c.getAttribute("data-e"));arrasta=null}});
+$("board").addEventListener("drop",function(e){var c=e.target.closest(".col");if(c&&arrasta){e.preventDefault();c.classList.remove("over");mudaEtapa(arrasta,c.getAttribute("data-e"));arrasta=null}});
 setInterval(function(){if(S.sess&&!$("modal").classList.contains("on"))carregar()},60000);
-setInterval(function(){if(S.sess)barbara()},20000);
-$("fixo").addEventListener("click",function(e){var a=e.target.closest("[data-ag]");var id=a?a.getAttribute("data-ag"):this.getAttribute("data-id");if(id)abrir(id)});
 
 (function(){var s=carregaSess();if(s){S.sess=s;iniciar().catch(sair)}})();
 </script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
 </body>
 </html>
