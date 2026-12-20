@@ -114,14 +114,16 @@ header .btn{background:#ffffff22;padding:7px 11px}
 <script>
 var SB = "https://qimlornorftecsjxwynd.supabase.co";
 var KEY = "sb_publishable_xV8ycgStd6acocCrez0Dng_Fylj5iUN";
-var ETAPAS = [["novo","Novo lead"],["pre_analise","Pré-análise"],["documentos","Documentos"],["aprovado","Aprovado"],["entregue","Entregue"],["perdido","Perdido"]];
+var ETAPAS = [["novo","Novo lead"],["pre_analise","Pré-análise"],["aprovado","Aprovado"],["entregue","Entregue"],["perdido","Perdido"]];
+/* etapa "documentos" removida da interface (2026-12-20): lead antigo nela aparece em Pré-análise */
+function etapaExibida(l){return l&&l.etapa==="documentos"?"pre_analise":(l?l.etapa:"novo")}
 var ORIGENS = ["WhatsApp","Instagram","Catálogo","Indicação","Loja","Outro"];
 var S = {leads:[], rapidas:[], sess:null, aberto:null};
 
 function $(id){return document.getElementById(id)}
 function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function toast(t){var e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display="none"},2600)}
-function nomeEtapa(k){for(var i=0;i<ETAPAS.length;i++)if(ETAPAS[i][0]===k)return ETAPAS[i][1];return k}
+function nomeEtapa(k){if(k==="documentos")return "Pré-análise";for(var i=0;i<ETAPAS.length;i++)if(ETAPAS[i][0]===k)return ETAPAS[i][1];return k}
 function soDig(t){return String(t||"").replace(/\D/g,"")}
 function normTel(t){var d=soDig(t);if(d.length===10||d.length===11)d="55"+d;return d}
 function fmtTel(t){var d=soDig(t);if(d.indexOf("55")===0&&d.length>=12)d=d.slice(2);if(d.length===11)return "("+d.slice(0,2)+") "+d.slice(2,7)+"-"+d.slice(7);if(d.length===10)return "("+d.slice(0,2)+") "+d.slice(2,6)+"-"+d.slice(6);return t}
@@ -189,11 +191,11 @@ function desenha(){
   S.leads.forEach(function(l){if(l.proximo_contato&&new Date(l.proximo_contato).getTime()<=agora&&l.etapa!=="perdido"&&l.etapa!=="entregue")venc++});
   var st='<div class="stat"><b>'+S.leads.length+'</b><span>Total de leads</span></div>';
   st+='<div class="stat al"><b>'+venc+'</b><span>Retornos vencidos</span></div>';
-  ETAPAS.forEach(function(e){st+='<div class="stat"><b>'+S.leads.filter(function(l){return l.etapa===e[0]}).length+'</b><span>'+e[1]+'</span></div>'});
+  ETAPAS.forEach(function(e){st+='<div class="stat"><b>'+S.leads.filter(function(l){return etapaExibida(l)===e[0]}).length+'</b><span>'+e[1]+'</span></div>'});
   $("stats").innerHTML=st;desenhaBarraBarbara();
   var h="";
   ETAPAS.forEach(function(e,i){
-    var items=ls.filter(function(l){return l.etapa===e[0]});
+    var items=ls.filter(function(l){return etapaExibida(l)===e[0]});
     h+='<div class="col" data-e="'+e[0]+'"><h3>'+e[1]+' <i>'+items.length+'</i></h3>';
     items.forEach(function(l){
       var tags="";
@@ -202,7 +204,7 @@ function desenha(){
         if(t<=agora)tags+='<span class="tag rd">Retornar agora</span>';
         else if(t-agora<86400000)tags+='<span class="tag am">Retorno '+dataBR(l.proximo_contato)+'</span>';}
       h+='<div class="card" draggable="true" data-id="'+l.id+'">'+
-        (i<4?'<button class="mv" data-mv="'+l.id+'" title="Avançar etapa">→</button>':'')+
+        (i<3?'<button class="mv" data-mv="'+l.id+'" title="Avançar etapa">→</button>':'')+
         '<b>'+esc(l.nome||"Sem nome")+'</b><small>'+(l.telefone?esc(fmtTel(l.telefone)):'<i>sem número ainda</i>')+'</small>'+
         '<small>'+esc(l.origem||"")+(l.ultima_mensagem_em?' · última msg há '+quando(l.ultima_mensagem_em):'')+'</small>'+tags+'</div>';
     });
@@ -225,7 +227,7 @@ function abrir(id){
   var h='<h2>'+(id?esc(l.nome||"Lead"):"Novo lead")+'</h2>'+
    '<div class="g2"><div><label>Nome</label><input id="f_nome" value="'+esc(l.nome)+'"></div>'+
    '<div><label>Telefone (WhatsApp)</label><input id="f_tel" inputmode="tel" value="'+esc(l.telefone?fmtTel(l.telefone):"")+'"></div>'+
-   '<div><label>Etapa</label><select id="f_etapa">'+o(ETAPAS,l.etapa)+'</select></div>'+
+   '<div><label>Etapa</label><select id="f_etapa">'+o(ETAPAS,etapaExibida(l))+'</select></div>'+
    '<div><label>Origem</label><select id="f_origem">'+o(ORIGENS,l.origem)+'</select></div>'+
    '<div><label>Moto de interesse</label><input id="f_moto" value="'+esc(l.moto_interesse)+'"></div>'+
    '<div><label>Plano</label><input id="f_plano" value="'+esc(l.plano)+'"></div>'+
@@ -681,7 +683,7 @@ $("modal").onclick=function(e){if(e.target===$("modal"))fechar()};
 $("sheet").addEventListener("input",function(e){if(e.target.id==="f_txt"&&S.aberto)atualizaWA()});
 $("board").onclick=function(e){
   var mv=e.target.closest("[data-mv]");
-  if(mv){e.stopPropagation();var l=acha(mv.getAttribute("data-mv")),i=0;ETAPAS.forEach(function(x,k){if(x[0]===l.etapa)i=k});if(i<4)mudaEtapa(l.id,ETAPAS[i+1][0]);return}
+  if(mv){e.stopPropagation();var l=acha(mv.getAttribute("data-mv")),i=0;ETAPAS.forEach(function(x,k){if(x[0]===etapaExibida(l))i=k});if(i<3)mudaEtapa(l.id,ETAPAS[i+1][0]);return}
   var c=e.target.closest(".card");if(c)abrir(c.getAttribute("data-id"));
 };
 var arrasta=null;
