@@ -171,7 +171,7 @@ function iniciar(){
 }
 function carregar(){
   return Promise.all([api("leads?select=*&order=atualizado_em.desc&limit=1000"),api("respostas_rapidas?select=*&order=ordem.asc")])
-   .then(function(r){S.leads=r[0];S.rapidas=r[1];desenha();contaPendencias()})
+   .then(function(r){S.leads=r[0];S.rapidas=r[1];desenha();contaPendencias();sincronizaAprovados()})
    .catch(function(e){if(/sess/i.test(e.message)||/JWT/i.test(e.message)){sair();toast("Sessão expirada. Entre de novo.")}else toast("Erro ao carregar: "+e.message)});
 }
 
@@ -549,6 +549,24 @@ function enviarDoc(){
 $("sheet").addEventListener("click",function(e){var b=e.target.closest("[data-doc]");if(b){e.preventDefault();abrirDoc(b.getAttribute("data-doc"))}});
 
 
+
+/* ---------- sincronização: consulta aprovada move o lead ---------- */
+var SINC_FEITA=false;
+function sincronizaAprovados(){
+  if(SINC_FEITA)return;SINC_FEITA=true;
+  opcional("consultas_credito?status=eq.aprovado&select=lead_id").then(function(cons){
+    if(!cons||!cons.length)return;
+    var ids={};cons.forEach(function(k){ids[String(k.lead_id)]=1});
+    var presos=S.leads.filter(function(l){return ids[String(l.id)]&&l.etapa==="pre_analise"});
+    if(!presos.length)return;
+    return Promise.all(presos.map(function(l){
+      return api("leads?id=eq."+l.id,{method:"PATCH",body:{etapa:"aprovado"}})
+        .then(function(){l.etapa="aprovado"}).catch(function(){});
+    })).then(function(){desenha();contaPendencias();
+      toast(presos.length+" lead(s) aprovado(s) pela Bárbara movido(s) para Aprovado")});
+  }).catch(function(){});
+}
+
 /* ---------- barra fixa da Bárbara (aprovações) ---------- */
 function desenhaBarraBarbara(){
   var el=$("barraBarbara");if(!el)return;
@@ -561,10 +579,11 @@ function desenhaBarraBarbara(){
     barb?opcional("mensagens?lead_id=eq."+barb.id+"&select=*&order=enviada_em.desc&limit=3"):Promise.resolve(null)
   ]).then(function(r){
     var cons=r[0],ags=r[1],msgs=r[2];
-    var nomes=(cons||[]).map(function(k){return nomeLead(k.lead_id)});
+    cons=(cons||[]).filter(function(k){var l=acha(k.lead_id);return !l||["aprovado","entregue","perdido"].indexOf(l.etapa)<0});
+    var nomes=cons.map(function(k){return nomeLead(k.lead_id)});
     var nAg=ags?ags.length:agendados.length;
     var h='<b class="titulo">📌 Bábara ADM (aprovações)</b>';
-    h+='<div class="linha">⏳ '+(cons?cons.length:0)+' aguardando aprovação'+(nomes.length?': '+esc(nomes.join(" · ")):"")+'</div>';
+    h+='<div class="linha">⏳ '+cons.length+' aguardando aprovação'+(nomes.length?': '+esc(nomes.join(" · ")):"")+'</div>';
     if(msgs&&msgs.length){
       h+='<div class="msgs-b">'+msgs.slice().reverse().map(function(m){
         var quem=m.direcao==="saida"?"Você":"Bárbara";
@@ -584,8 +603,8 @@ var NOME_TIPO={boas_vindas:"Boas-vindas",docs_recebidos:"Documentos recebidos",a
 function fmtCPF2(c){var d=soDig(c);return d.length===11?d.slice(0,3)+"."+d.slice(3,6)+"."+d.slice(6,9)+"-"+d.slice(9):c}
 function nomeLead(id){var l=acha(id);return l?(l.nome||fmtTel(l.telefone)||"Lead"):"Lead"}
 function contaPendencias(){
-  Promise.all([opcional("consultas_credito?status=eq.pendente&select=id"),opcional("respostas_automaticas?status=in.(rascunho,erro)&select=id")])
-   .then(function(r){var n=(r[0]||[]).length+(r[1]||[]).length;$("auto_n").textContent=n?String(n):""}).catch(function(){});
+  Promise.all([opcional("consultas_credito?status=eq.pendente&select=id,lead_id"),opcional("respostas_automaticas?status=in.(rascunho,erro)&select=id")])
+   .then(function(r){var pend=(r[0]||[]).filter(function(k){var l=acha(k.lead_id);return !l||["aprovado","entregue","perdido"].indexOf(l.etapa)<0});var n=pend.length+(r[1]||[]).length;$("auto_n").textContent=n?String(n):""}).catch(function(){});
 }
 function chamaAtendente(){
   return garanteToken().then(function(){return fetch(SB+"/functions/v1/atendente",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+S.sess.access_token,"Content-Type":"application/json"},body:'{"origem":"crm"}'})}).catch(function(){});
@@ -613,7 +632,7 @@ function abrirAutomacao(){
       cons.map(function(k){return '<div class="lead" style="margin-top:8px"><b>'+esc(nomeLead(k.lead_id))+'</b> · CPF '+esc(fmtCPF2(k.cpf))+
         (k.ja_consultado_antes?'<span class="tag">Já consultado: '+esc(k.ja_consultado_antes)+'</span>':'')+
         '<div class="mini">Pedida em '+dataBR(k.pedida_em)+'</div><input id="au_obs_'+k.id+'" placeholder="Observação interna (não vai para o cliente)">'+
-        '<div class="row"><button class="btn ok" data-cons="'+k.id+'" data-st="aprovado">Aprovado</button><button class="btn rd" data-cons="'+k.id+'" data-st="reprovado">Reprovado</button></div></div>'}).join("")+'</div>');
+        '<div class="row"><button class="btn ok" data-cons="'+k.id+'" data-leadcons="'+k.lead_id+'" data-st="aprovado">Aprovado</button><button class="btn rd" data-cons="'+k.id+'" data-leadcons="'+k.lead_id+'" data-st="reprovado">Reprovado</button></div></div>'}).join("")+'</div>');
     H.push('<div class="au"><b>Respostas esperando você ('+rasc.length+')</b>'+(rasc.length?'':'<div class="mini">Nada esperando.</div>')+
       rasc.map(function(m){return '<div class="lead" style="margin-top:8px"><b>'+esc(nomeLead(m.lead_id))+'</b><span class="tag">'+esc(NOME_TIPO[m.tipo]||m.tipo)+'</span>'+
         (m.motivo?'<div class="mini">'+esc(m.motivo)+'</div>':'')+'<textarea id="au_txt_'+m.id+'" rows="3">'+esc(m.texto)+'</textarea>'+
@@ -634,7 +653,16 @@ $("sheet").addEventListener("click",function(e){
   var b=e.target.closest("[data-cons]");
   if(b){var id=b.getAttribute("data-cons"),st=b.getAttribute("data-st");
     if(!confirm(st==="aprovado"?"Confirmar APROVADO? O lead vai para a coluna Aprovado.":"Confirmar REPROVADO? O lead vai para Perdido e a mensagem fica como rascunho."))return;
-    api("consultas_credito?id=eq."+id,{method:"PATCH",body:{status:st,observacao:($("au_obs_"+id).value.trim()||null)}}).then(function(){toast("Registrado");return carregar()}).then(abrirAutomacao).catch(function(x){toast("Erro: "+x.message)});return}
+    var leadId=b.getAttribute("data-leadcons");
+    api("consultas_credito?id=eq."+id,{method:"PATCH",body:{status:st,observacao:($("au_obs_"+id).value.trim()||null)}})
+     .then(function(){
+       var l=leadId?acha(leadId):null;
+       if(l&&st==="aprovado"&&["novo","pre_analise","documentos"].indexOf(l.etapa)>-1)
+         return api("leads?id=eq."+l.id,{method:"PATCH",body:{etapa:"aprovado"}}).then(function(){l.etapa="aprovado"});
+       if(l&&st==="reprovado"&&["novo","pre_analise","documentos"].indexOf(l.etapa)>-1)
+         return api("leads?id=eq."+l.id,{method:"PATCH",body:{etapa:"perdido"}}).then(function(){l.etapa="perdido"});
+     })
+     .then(function(){toast(st==="aprovado"?"Aprovado e lead movido para Aprovado":"Registrado");return carregar()}).then(abrirAutomacao).catch(function(x){toast("Erro: "+x.message)});return}
   b=e.target.closest("[data-env]");
   if(b){var i=b.getAttribute("data-env"),t=$("au_txt_"+i).value.trim();if(!t){toast("Mensagem vazia");return}b.disabled=true;
     api("respostas_automaticas?id=eq."+i,{method:"PATCH",body:{texto:t,status:"enviar"}}).then(chamaAtendente).then(function(){toast("Enviando pelo WhatsApp");abrirAutomacao();contaPendencias()}).catch(function(x){b.disabled=false;toast("Erro: "+x.message)});return}
