@@ -28,6 +28,11 @@ header h1{font-size:18px;margin:0;flex:1}
 header .btn{background:#ffffff22;padding:7px 11px}
 .bar{display:flex;gap:8px;padding:10px 14px;flex-wrap:wrap}
 .bar input{flex:1;min-width:150px}
+.barra-barbara{margin:10px 14px 2px;background:#fff7ed;border:2px solid #f97316;border-radius:14px;padding:10px 14px;box-shadow:0 1px 4px #0001}
+.barra-barbara b.titulo{font-size:15px}
+.barra-barbara .linha{margin-top:3px}
+.barra-barbara .msgs-b{margin-top:6px;font-size:13px;color:#334155}
+.barra-barbara .msgs-b div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stats{display:flex;gap:8px;padding:0 14px 6px;overflow-x:auto}
 .stat{background:#fff;border-radius:12px;padding:8px 14px;min-width:96px;border:1px solid var(--bd)}
 .stat b{display:block;font-size:20px}.stat span{font-size:11px;color:var(--mu)}
@@ -93,6 +98,7 @@ header .btn{background:#ffffff22;padding:7px 11px}
     <button class="btn" id="rec" title="Atualizar">↻</button>
     <button class="btn" id="sair">Sair</button>
   </header>
+  <div class="barra-barbara" id="barraBarbara"><b class="titulo">📌 Bábara ADM (aprovações)</b><div class="linha">⏳ Carregando aprovações…</div></div>
   <div class="stats" id="stats"></div>
   <div class="bar">
     <input id="busca" placeholder="Buscar por nome, telefone ou moto">
@@ -184,7 +190,7 @@ function desenha(){
   var st='<div class="stat"><b>'+S.leads.length+'</b><span>Total de leads</span></div>';
   st+='<div class="stat al"><b>'+venc+'</b><span>Retornos vencidos</span></div>';
   ETAPAS.forEach(function(e){st+='<div class="stat"><b>'+S.leads.filter(function(l){return l.etapa===e[0]}).length+'</b><span>'+e[1]+'</span></div>'});
-  $("stats").innerHTML=st;
+  $("stats").innerHTML=st;desenhaBarraBarbara();
   var h="";
   ETAPAS.forEach(function(e,i){
     var items=ls.filter(function(l){return l.etapa===e[0]});
@@ -541,6 +547,36 @@ function enviarDoc(){
    .then(function(){if($("b_doc"))$("b_doc").disabled=false});
 }
 $("sheet").addEventListener("click",function(e){var b=e.target.closest("[data-doc]");if(b){e.preventDefault();abrirDoc(b.getAttribute("data-doc"))}});
+
+
+/* ---------- barra fixa da Bárbara (aprovações) ---------- */
+function desenhaBarraBarbara(){
+  var el=$("barraBarbara");if(!el)return;
+  var hoje=new Date();hoje.setHours(0,0,0,0);
+  var agendados=S.leads.filter(function(l){return l.proximo_contato&&new Date(l.proximo_contato)>=hoje&&l.etapa!=="perdido"&&l.etapa!=="entregue"});
+  var barb=S.leads.filter(function(l){return /b[aá]bara|babara/i.test(l.nome||"")})[0];
+  Promise.all([
+    opcional("consultas_credito?status=eq.pendente&select=*&order=pedida_em.asc"),
+    opcional("agendamentos_leads?quando=gte."+encodeURIComponent(hoje.toISOString())+"&select=id,quando"),
+    barb?opcional("mensagens?lead_id=eq."+barb.id+"&select=*&order=enviada_em.desc&limit=3"):Promise.resolve(null)
+  ]).then(function(r){
+    var cons=r[0],ags=r[1],msgs=r[2];
+    var nomes=(cons||[]).map(function(k){return nomeLead(k.lead_id)});
+    var nAg=ags?ags.length:agendados.length;
+    var h='<b class="titulo">📌 Bábara ADM (aprovações)</b>';
+    h+='<div class="linha">⏳ '+(cons?cons.length:0)+' aguardando aprovação'+(nomes.length?': '+esc(nomes.join(" · ")):"")+'</div>';
+    if(msgs&&msgs.length){
+      h+='<div class="msgs-b">'+msgs.slice().reverse().map(function(m){
+        var quem=m.direcao==="saida"?"Você":"Bárbara";
+        var txt=(m.texto||"").replace(/\s+/g," ");
+        if(txt.length>90)txt=txt.slice(0,90)+"…";
+        return '<div>'+quem+': '+esc(txt||"[arquivo/áudio]")+' · há '+quando(m.enviada_em)+'</div>';
+      }).join("")+'</div>';
+    }
+    h+='<div class="linha">📅 Agendados: '+nAg+'</div>';
+    el.innerHTML=h;
+  }).catch(function(){});
+}
 
 /* ---------- automação: respostas automáticas e consultas da Bárbara ---------- */
 var PRECO_IA={entrada:0.10,saida:0.50}; /* Claude Haiku 5.5, US$ por milhão de tokens (preço oficial lido em 19/12/2026) */
