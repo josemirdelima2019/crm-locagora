@@ -114,6 +114,11 @@ header .btn{background:#ffffff22;padding:7px 11px}
 <script>
 var SB = "https://qimlornorftecsjxwynd.supabase.co";
 var KEY = "sb_publishable_xV8ycgStd6acocCrez0Dng_Fylj5iUN";
+/* AUTOMACOES DO CRM DESLIGADAS em 2026-12-22 a pedido do Josemir ("Desliga o CRM").
+   Com false: nao move lead sozinho (nem ao abrir, nem ao aprovar/reprovar consulta)
+   e nao dispara respostas automaticas. Uso manual continua normal.
+   Para religar: trocar para true. */
+var AUTOMACOES_CRM_ATIVAS = false;
 var ETAPAS = [["novo","Novo lead"],["pre_analise","Pré-análise"],["aprovado","Aprovado"],["entregue","Entregue"],["perdido","Perdido"]];
 /* etapa "documentos" removida da interface (2026-12-20): lead antigo nela aparece em Pré-análise */
 function etapaExibida(l){return l&&l.etapa==="documentos"?"pre_analise":(l?l.etapa:"novo")}
@@ -555,6 +560,7 @@ $("sheet").addEventListener("click",function(e){var b=e.target.closest("[data-do
 /* ---------- sincronização: consulta aprovada move o lead ---------- */
 var SINC_FEITA=false;
 function sincronizaAprovados(){
+  if(!AUTOMACOES_CRM_ATIVAS)return; /* desligado 2026-12-22 */
   if(SINC_FEITA)return;SINC_FEITA=true;
   opcional("consultas_credito?status=eq.aprovado&select=lead_id").then(function(cons){
     if(!cons||!cons.length)return;
@@ -609,6 +615,7 @@ function contaPendencias(){
    .then(function(r){var pend=(r[0]||[]).filter(function(k){var l=acha(k.lead_id);return !l||["aprovado","entregue","perdido"].indexOf(l.etapa)<0});var n=pend.length+(r[1]||[]).length;$("auto_n").textContent=n?String(n):""}).catch(function(){});
 }
 function chamaAtendente(){
+  if(!AUTOMACOES_CRM_ATIVAS)return Promise.resolve(); /* desligado 2026-12-22: nao dispara respostas automaticas */
   return garanteToken().then(function(){return fetch(SB+"/functions/v1/atendente",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+S.sess.access_token,"Content-Type":"application/json"},body:'{"origem":"crm"}'})}).catch(function(){});
 }
 function abrirAutomacao(){
@@ -626,6 +633,7 @@ function abrirAutomacao(){
     mesL.forEach(function(x){te+=x.tokens_entrada||0;ts+=x.tokens_saida||0;if(x.status==="enviada")env++});
     var custo=(te*PRECO_IA.entrada+ts*PRECO_IA.saida)/1e6;
     var H=[];
+    if(!AUTOMACOES_CRM_ATIVAS)H.push('<div class="au"><b>Automacoes desligadas</b><div class="mini">Desligadas em 22/12/2026 a pedido do Josemir: o CRM nao move leads sozinho nem envia respostas automaticas. Para parar tambem o envio no servidor, deixe o Modo em Desligado e clique em Salvar. Uso manual continua normal.</div></div>');
     H.push('<div class="au"><b>Modo</b><div class="row"><select id="au_modo" style="max-width:260px">'+
       [["desligado","Desligado"],["rascunho","Rascunho: a equipe aprova antes de enviar"],["automatico","Automático: envia sozinho"]].map(function(o){return '<option value="'+o[0]+'"'+(c.modo===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join("")+
       '</select><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="au_ia" style="width:auto"'+(c.usar_ia?' checked':'')+'> Usar IA para dúvidas</label><button class="btn" id="au_salva_modo">Salvar</button></div>'+
@@ -645,6 +653,7 @@ function abrirAutomacao(){
     $("au_corpo").innerHTML=H.join("");
     $("au_salva_modo").onclick=function(){
       var novo=$("au_modo").value;
+      if(!AUTOMACOES_CRM_ATIVAS&&novo!=="desligado"){toast("Automacoes desligadas no codigo (2026-12-22). So o modo Desligado pode ser salvo.");return}
       if(novo==="automatico"&&!confirm("No modo automático as mensagens de boas-vindas, documentos recebidos, aprovado e as respostas da IA vão direto para o cliente. Continuar?"))return;
       api("automacao_config?id=eq.1",{method:"PATCH",body:{modo:novo,usar_ia:$("au_ia").checked}}).then(function(){toast("Modo salvo")}).catch(function(e){toast("Erro: "+e.message)})};
     $("au_salva_txt").onclick=function(){var b={base_conhecimento:$("au_base").value};["msg_boas_vindas","msg_docs_recebidos","msg_aprovado","msg_reprovado"].forEach(function(f){b[f]=$("au_"+f).value});
@@ -654,17 +663,17 @@ function abrirAutomacao(){
 $("sheet").addEventListener("click",function(e){
   var b=e.target.closest("[data-cons]");
   if(b){var id=b.getAttribute("data-cons"),st=b.getAttribute("data-st");
-    if(!confirm(st==="aprovado"?"Confirmar APROVADO? O lead vai para a coluna Aprovado.":"Confirmar REPROVADO? O lead vai para Perdido e a mensagem fica como rascunho."))return;
+    if(!confirm(AUTOMACOES_CRM_ATIVAS?(st==="aprovado"?"Confirmar APROVADO? O lead vai para a coluna Aprovado.":"Confirmar REPROVADO? O lead vai para Perdido e a mensagem fica como rascunho."):(st==="aprovado"?"Confirmar APROVADO? Automacoes desligadas: o lead NAO muda de coluna sozinho.":"Confirmar REPROVADO? Automacoes desligadas: o lead NAO muda de coluna sozinho.")))return;
     var leadId=b.getAttribute("data-leadcons");
     api("consultas_credito?id=eq."+id,{method:"PATCH",body:{status:st,observacao:($("au_obs_"+id).value.trim()||null)}})
      .then(function(){
        var l=leadId?acha(leadId):null;
-       if(l&&st==="aprovado"&&["novo","pre_analise","documentos"].indexOf(l.etapa)>-1)
+       if(AUTOMACOES_CRM_ATIVAS&&l&&st==="aprovado"&&["novo","pre_analise","documentos"].indexOf(l.etapa)>-1)
          return api("leads?id=eq."+l.id,{method:"PATCH",body:{etapa:"aprovado"}}).then(function(){l.etapa="aprovado"});
-       if(l&&st==="reprovado"&&["novo","pre_analise","documentos"].indexOf(l.etapa)>-1)
+       if(AUTOMACOES_CRM_ATIVAS&&l&&st==="reprovado"&&["novo","pre_analise","documentos"].indexOf(l.etapa)>-1)
          return api("leads?id=eq."+l.id,{method:"PATCH",body:{etapa:"perdido"}}).then(function(){l.etapa="perdido"});
      })
-     .then(function(){toast(st==="aprovado"?"Aprovado e lead movido para Aprovado":"Registrado");return carregar()}).then(abrirAutomacao).catch(function(x){toast("Erro: "+x.message)});return}
+     .then(function(){toast(st==="aprovado"?(AUTOMACOES_CRM_ATIVAS?"Aprovado e lead movido para Aprovado":"Aprovado registrado (mova o lead manualmente)"):"Registrado");return carregar()}).then(abrirAutomacao).catch(function(x){toast("Erro: "+x.message)});return}
   b=e.target.closest("[data-env]");
   if(b){var i=b.getAttribute("data-env"),t=$("au_txt_"+i).value.trim();if(!t){toast("Mensagem vazia");return}b.disabled=true;
     api("respostas_automaticas?id=eq."+i,{method:"PATCH",body:{texto:t,status:"enviar"}}).then(chamaAtendente).then(function(){toast("Enviando pelo WhatsApp");abrirAutomacao();contaPendencias()}).catch(function(x){b.disabled=false;toast("Erro: "+x.message)});return}
